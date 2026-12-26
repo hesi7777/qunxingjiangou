@@ -79,7 +79,8 @@ def build(project: Path, target: Path, *, extract=False, game=None):
     # 只复制原站的网页入口和数据，不复制凭据、游戏目录或其他本机配置。
     web=target/"web"
     (web/"data").mkdir(parents=True)
-    for name in ("app.js","style.css"):
+    modules = [f for f in ("conditions.js", "strength.js") if f'src="./{f}?' in html]
+    for name in ("app.js", "style.css", *modules):
         shutil.copyfile(src/name,web/name)
     for k,v in data.items():
         if not re.fullmatch(r"[a-zA-Z0-9_]+",k):

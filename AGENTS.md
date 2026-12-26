@@ -1,37 +1,24 @@
 # AGENTS
 
 ## 静态区
-- 定位：《群星》v4.6.2 纯静态构筑模拟器与源码百科（无后端、无第三方依赖）。
-- 核心目录：
-  - `web/`：可部署静态站（`index.html`、`app.js`、`style.css`、`data/` 100 个 JSON）。
-  - `parser/`：Python 只读提取器（`extract_stellaris.py`、`extract_batch2~9.py`、`clausewitz.py`）。
-  - `tests/`：`regression.cjs`（Node 回归）、`layout.cjs`（Edge 布局回归）。
-  - `Builder4/`：独立预览扩展，不并入 `web/`，不随主站发布。
-  - 根目录：`本地预览.bat`、`更新游戏数据.bat`、`发布到Cloudflare.bat`。
-- 运行与验证：
-  - 预览：`python -m http.server 8765 --directory web` 或 `本地预览.bat`。
-  - 检查：`node --check web/app.js`；`node tests/regression.cjs`；涉布局再跑 `node tests/layout.cjs`。
-  - 数据：`python parser/extract_stellaris.py`（核验 `meta.counts`、占位符 0、空名 0）。
-  - 发布：`发布到Cloudflare.bat`（Cloudflare Pages `hesi-stellaris.pages.dev`，分支 `main`）。
-- 硬约束：
-  - `D:\Steam\steamapps\common\Stellaris` 严禁写入或修改。
-  - `web/data/*.json` 禁止手改，须改 `parser/` 后全量重生成。
-  - 仅用 Python/Node 标准库；读写显式 UTF-8；`.bat` 纯 ASCII + CRLF；静态资源带 `?v=`。
-  - 条件求值只读传入 `ctx`、保持三态；数值/译名核对游戏源码，缺译名保留 key。
-  - 改动小且聚焦；不改历史记录与构建缓存（`.wrangler/`、`parser/__pycache__/`、`Builder4/output/`）。
-- 禁读边界：
-  - 禁止自动扫描游戏安装目录，仅按需读取。
-  - `SPEC.md`、`CHANGELOG-2026-12-22.md` 和 `GAME_SOURCE_MAP.md` 仅按需读取，禁止自动通读。
-  - 禁止默认批量读取 `web/data/`，仅按任务需要读取相关 JSON。
-  - 主站开发默认不读 `Builder4/`，仅在任务涉及该扩展时按需读取。
+- 《群星》v4.6.2 纯静态构筑模拟器与源码百科，无后端、无第三方依赖。
+- `web/` 为主站，`index.html` 依次加载 `conditions.js`（三态）、`strength.js`（评分）、`app.js`（交互与结算）。
+- `parser/` 只读提取数据，`tests/` 做回归。独立预览 `Builder4/` 仅涉及扩展或入口兼容时按需读取，不并入主站。
+- 按函数定位源码，禁止无目的通读 `app.js`、批量读取 `web/data/`。完整回归与提取按任务运行。
+- `SPEC.md`、`CHANGELOG-2026-12-22.md`、`GAME_SOURCE_MAP.md` 仅按需读取，禁止自动通读。
+- 禁止扫描或改写 `D:\Steam\steamapps\common\Stellaris`。按需只读核对数值与译名，缺译保留 key。
+- 不改历史记录、实验结果或缓存（`.netlify/`、`.wrangler/`、`parser/__pycache__/`、`Builder4/output/`）。删除须确认且只走回收站。
+- 小范围改动，仅用 Python/Node 标准库，显式 UTF-8，`.bat` 纯 ASCII + CRLF，静态资源带 `?v=`。
+- 条件求值只读传入的 `ctx`，保持三态。未知条件不拦截，不把未确认的加成计入总值。
+- 预览用 `本地预览.bat` 或 `python -m http.server 8765 --directory web`。
+- 只改文档或规则时核对差异与行数。改代码前跑 `node --check web/app.js` 和 `node tests/regression.cjs`。
+- 调试逻辑用 `node tests/regression.cjs --logic`。改完逐个 `node --check` 变更的 JS 并跑完整回归，改页面或入口另跑 `node tests/layout.cjs`。
+- 禁止手改 `web/data/*.json`。改提取器后用 `python parser/extract_stellaris.py` 全量生成，核验 `meta.counts`、零占位符和零空名，再跑完整回归。
+- 仅用 `发布到Cloudflare.bat` 发布 `web/` 到 Cloudflare Pages 的 `main` 分支。用 `git --git-dir=history.git status` 查看本地版本。
 
 ## 动态交接区
-- 当前目标：维护与迭代纯静态构筑模拟器与源码百科（已完成特定智能体解耦清理）。
-- 线上状态：`hesi-stellaris.pages.dev`（部署 ID `01c45367`，2026-12-26）。
-- 已改动文件：`AGENTS.md`、`.gitignore`、`发布到Cloudflare.bat`、`web/app.js`（另已删除 `.workbuddy/`、`HANDOFF.md`、`docs/archive/`、`AUDIT-2026-12-23.md`、`Builder4/output/`）。
-- 卡点与已知问题：
-  - 动态触发器与评分权重未逐条游戏内验证；30 条无官方译名保留 key；338 处修正为动态表达式。
-  - `Builder4/` 仅合成样本自测，未跑真实数据全检，未部署。
-- 已排除方案：
-  - Netlify 部署（额度耗尽，仅用 Cloudflare Pages）；手改 `web/data/*.json`；静态建模 C 层运行时系统；旧版 2.2 加权公式；将 `Builder4/` 并入 `web/`。
-- 下一步唯一动作：按新需求定范围，改代码前先跑 `node --check web/app.js` 与 `node tests/regression.cjs`。
+- 当前目标是维护静态模拟器与百科，条件求值和评分已拆分，保留纯静态加载。
+- 上次发布为 `hesi-stellaris.pages.dev` 的 `01c45367`（2026-12-26）。本轮仅本地修改。
+- 338 处动态倍率和 82 处信条倍率已对照脚本。触发器和评分未逐项游戏内验证，30 条无官方译名保留 key。
+- `Builder4/` 未做真实数据全检，未部署。回收站不可写，旧 `netlify.toml` 留在本地。
+- 下一步只在回收站可写且确认可恢复后，将根目录 `netlify.toml` 移入回收站。

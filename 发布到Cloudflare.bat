@@ -2,7 +2,9 @@
 setlocal
 cd /d "%~dp0" || exit /b 1
 echo Checking the build before deploying to hesi-stellaris.pages.dev ...
-node --check web/app.js || goto failed
+for %%F in (web/conditions.js web/strength.js web/app.js) do (
+  node --check %%F || goto failed
+)
 node tests/regression.cjs || goto failed
 call npx.cmd -y wrangler pages deploy web --project-name=hesi-stellaris --branch=main
 if errorlevel 1 goto failed

@@ -121,7 +121,7 @@ const server=http.createServer((req,res)=>{
     if(w<600){res.end('<title>pending</title><body style="margin:0"><iframe style="border:0" width="'+w+'" height="900" src="/frame"></iframe>');return;}
   }
   const name=url.pathname==='/'||url.pathname==='/frame'?'index.html':url.pathname.slice(1);
-  if(!/^(index.html|style.css|app.js|data\/\w+\.json)$/.test(name)){res.writeHead(404);res.end();return;}
+  if(!/^(index\.html|style\.css|(?:conditions|strength|app)\.js|data\/\w+\.json)$/.test(name)){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',({'html':'text/html','css':'text/css','js':'application/javascript','json':'application/json'})[name.split('.').pop()]+'; charset=utf-8');
   let src=fs.readFileSync(path.join(root,name),'utf8');
   if(name==='index.html'){

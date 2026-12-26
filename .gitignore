@@ -1,4 +1,6 @@
 .netlify/
+/netlify.toml
+/history.git/
 .wrangler/
 __pycache__/
 *.pyc

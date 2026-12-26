@@ -1,26 +1,24 @@
 # 云群星构筑器
 
-《群星》(Stellaris) v4.6.2 纯静态构筑模拟器与源码百科。数据只读提取自本机游戏目录，无后端、无第三方依赖。
+用浏览器规划《群星》帝国、比较构筑和查阅源码百科。功能范围及判定口径见 [SPEC.md](SPEC.md)。
 
-## 目录结构
+## 本地使用
 
-- `web/`：可部署静态站（`index.html` / `app.js` / `style.css` / `data/` 100 个 JSON）
-- `parser/`：Python 只读提取器（`extract_stellaris.py` 主入口，`extract_batch2~9.py` 批次，`clausewitz.py` AST 解析）
-- `tests/`：`regression.cjs`（Node 回归）、`layout.cjs`（Edge 布局回归）
-- `Builder4/`：方案④预览扩展（独立构建/预览，不随 `web/` 发布）
-- `docs/archive/`：历史文档归档
-- 根目录脚本：`本地预览.bat`、`更新游戏数据.bat`、`发布到Cloudflare.bat`
+- 准备 Python 3.11+ 和 Node.js 22+。主站无需安装 npm 或 pip 包。
+- 双击 `本地预览.bat`，或在项目根目录运行 `python -m http.server 8765 --directory web`，打开 http://localhost:8765/ 。
+- 更新游戏数据时双击 `更新游戏数据.bat`，或运行 `python parser/extract_stellaris.py`。提取器只读本机游戏目录并重建站点数据。
 
-## 启动与验证
+## 验证与发布
 
-- 本地预览：双击 `本地预览.bat`，或 `python -m http.server 8765 --directory web`
-- 语法检查：`node --check web/app.js`
-- 回归测试：`node tests/regression.cjs`
-- 布局回归：`node tests/layout.cjs`（需本机 Edge）
-- 重生成数据：双击 `更新游戏数据.bat`，或 `python parser/extract_stellaris.py`
-- 发布：双击 `发布到Cloudflare.bat`（线上 https://hesi-stellaris.pages.dev）
+| 改动范围 | 验证方式 |
+| --- | --- |
+| 文档、协作规则 | 检查改动差异及规则行数 |
+| 条件与评分调试 | `node tests/regression.cjs --logic` 只加载核心数据 |
+| 主站代码或数据 | 对改动的脚本运行 `node --check 文件路径`，再运行 `node tests/regression.cjs` |
+| 布局或脚本加载顺序 | 完整回归后另跑 `node tests/layout.cjs`，需 Microsoft Edge |
 
-## 环境依赖
+`发布到Cloudflare.bat` 先检查脚本及完整回归，再用 Wrangler 将 `web/` 发布到 [Cloudflare Pages](https://hesi-stellaris.pages.dev) 的 `main` 分支。
 
-- Node.js 22+、Python 3.11+、Microsoft Edge（仅布局测试）；无需 npm/pip 安装。
-- 游戏数据源：`D:\Steam\steamapps\common\Stellaris`（只读，禁止写入）。
+## 本地版本
+
+本机项目使用独立仓库 `history.git/`。在项目根目录运行 `git --git-dir=history.git status` 查看改动，用 `git --git-dir=history.git log --oneline` 查看版本。可用 `git --git-dir=history.git show HEAD:web/app.js` 只读查看已提交的文件。
