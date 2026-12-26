@@ -1,0 +1,1 @@
+[{"id":"action_sow_peace","name":"播种和平","desc":"","source":"diplomatic_actions/00_actions.txt","action_type":"negative"},{"id":"action_invite_adopt_ideology","name":"邀请采纳意识形态","desc":"","source":"diplomatic_actions/00_actions.txt","action_type":"neutral"}]

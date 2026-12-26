@@ -1,0 +1,1 @@
+[{"id":"core_sector","name":"核心星域","desc":"","source":"sector_types/00_core.txt","max_jumps":4},{"id":"normal_sector","name":"星域","desc":"","source":"sector_types/01_other.txt","max_jumps":4}]

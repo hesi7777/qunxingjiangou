@@ -1,0 +1,17 @@
+.netlify/
+.wrangler/
+__pycache__/
+*.pyc
+Builder4/output/
+.workbuddy/
+.claude/
+.cursor/
+.gemini/
+.antigravity/
+.codex/
+.windsurf/
+CLAUDE.md
+GEMINI.md
+.cursorrules
+Thumbs.db
+.DS_Store

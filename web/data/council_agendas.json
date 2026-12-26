@@ -1,0 +1,1 @@
+[{"id":"origin_legendary_leader","name":"君临天下","desc":"在暴力和苦难中，这个文明在一位领袖的领导下走向了统一。通过压制较弱的派系来巩固权力，他们现在成为了科学和技术进步的坚定倡导者。在这之后，是一段不稳定的和平的时期。但和平终究是一种短暂的状态。","source":"council_agendas/00_council_agendas.txt","modifier":{"pop_citizen_happiness":0.05,"council_agenda_progress_speed":0.2}}]

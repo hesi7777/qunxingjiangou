@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#080f1b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="云群星构筑器" />
+  <title>云群星构筑器 · Stellaris Codex &amp; Build Simulator</title>
+  <link rel="stylesheet" href="./style.css?v=20261226d" />
+  <script>
+    // 首屏 CORE 数据预取：与 style.css / app.js 并行发起，省 1 个网络 RTT。
+    // 列表必须与 app.js 的 CORE_FILES 一致（门禁断言校验）；不一致时 app.js 自动回退到普通加载。
+    window.__assetVer = "20261226c";
+    window.__coreFiles = [
+      "meta", "authorities", "ethics", "origins", "civics", "councilors", "edicts",
+      "ascension_perks", "traditions", "tenets", "species_classes", "species_traits",
+      "ships", "policies", "resolutions", "megastructures", "starbase_buildings",
+      "starbase_modules", "relics", "planet_classes",
+    ];
+    // 仅重试失败的文件，首屏预取和后续按需加载共用。
+    window.__fetchDataset = async (file) => {
+      const url = './data/' + file + '.json?v=' + window.__assetVer;
+      for (let attempt = 0; ; attempt++) {
+        let response;
+        try {
+          const options = attempt ? { cache: "reload" } : {};
+          if (window.AbortSignal?.timeout) options.signal = AbortSignal.timeout(20000);
+          response = await fetch(url, options);
+          if (response.ok) return await response.json();
+          throw new Error("HTTP " + response.status);
+        } catch (error) {
+          const status = response?.status;
+          if (attempt || location.protocol === "file:" ||
+              (status >= 400 && status < 500 && status !== 408 && status !== 429)) {
+            throw new Error(file + ".json 加载失败（" + error.message + "）");
+          }
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      }
+    };
+    window.__coreDataPromise = Promise.all(window.__coreFiles.map(window.__fetchDataset));
+    window.__coreDataPromise.catch(() => {});
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-logo" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor">
+          <circle cx="20" cy="20" r="14" stroke-dasharray="32 5 6 1" opacity=".75"/>
+          <ellipse cx="20" cy="20" rx="20" ry="7" transform="rotate(-35 20 20)"/>
+          <path d="M20 6 23 17 33 20 23 23 20 34 17 23 7 20 17 17Z" fill="currentColor" stroke="none"/>
+        </svg>
+        <h1 class="brand-title">云群星构筑器</h1>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="主功能切换">
+        <button class="nav-tab active" data-view="setup" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5z M3 12l9 5 9-5M3 16l9 5 9-5"/></svg>开局前设定</button>
+        <button class="nav-tab" data-view="mid" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5m0 14h18M6 14l5-6 4 4 6-8m-5 0h5v5"/></svg>游戏中期</button>
+        <button class="nav-tab" data-view="late" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h4v10H4zm6 0V4h4v16h-4zm6 0V8h4v12h-4z"/></svg>游戏后期</button>
+        <button class="nav-tab" data-view="ships" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 20l9-4 9 4zM12 8v8"/></svg>舰船</button>
+        <button class="nav-tab" data-view="codex" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>源码百科</button>
+      </nav>
+
+      <button id="themeToggle" class="btn-icon" type="button" title="切换明暗主题" aria-label="切换明暗主题">☀️</button>
+    </div>
+
+    <!-- 分步导航：仅用于「开局前设定」的 8 个步骤 -->
+    <nav id="simSubTabs" class="sim-subtabs" role="tablist" aria-label="开局前设定步骤切换">
+      <button type="button" class="subtab active" data-step="species" role="tab" aria-selected="true">种族 <span id="subtabTraitInfo" class="subtab-pill">2点</span></button>
+      <button type="button" class="subtab" data-step="core" role="tab" aria-selected="false">政体·思潮</button>
+      <button type="button" class="subtab" data-step="origin" role="tab" aria-selected="false">起源</button>
+      <button type="button" class="subtab" data-step="civics" role="tab" aria-selected="false">理念 <span id="subtabCivicCount" class="subtab-pill">0/2</span></button>
+      <button type="button" class="subtab" data-step="tenets" role="tab" aria-selected="false">信条 <span id="subtabTenetCount" class="subtab-pill">0/3</span></button>
+      <button type="button" class="subtab" data-step="policies" role="tab" aria-selected="false">政策 <span id="subtabPolicyCount" class="subtab-pill">0</span></button>
+      <button type="button" class="subtab" data-step="traditions" role="tab" aria-selected="false">传统 <span id="subtabTradCount" class="subtab-pill">0/7</span></button>
+      <button type="button" class="subtab" data-step="perks" role="tab" aria-selected="false">飞升 <span id="subtabPerkCount" class="subtab-pill">0/8</span></button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- 已选速览条：开局前设定 / 游戏中期 / 游戏后期共享 -->
+    <div class="selected-bar card" id="selectedBar">
+      <div class="selected-bar-main">
+        <span class="selected-bar-label">已选</span>
+        <div id="selectedChips" class="selected-chips"></div>
+        <button id="toggleChips" type="button" class="btn btn-xs" aria-controls="selectedChips" aria-expanded="false" hidden>全部</button>
+      </div>
+      <div class="desktop-quick-actions">
+        <button class="btn btn-primary btn-sm" id="btnCopyConsoleTop" type="button">复制控制台指令</button>
+        <button class="btn btn-sm" id="btnShareUrlTop" type="button">分享链接</button>
+        <button class="btn btn-ghost btn-sm" id="btnResetTop" type="button">重置</button>
+      </div>
+    </div>
+
+    <!-- ================= 模块 1：游戏开局前设定 ================= -->
+    <section id="view-setup" class="view active">
+      <div class="module-wrap">
+        <div class="phase-banner" data-phase-banner="setup"><strong>帝国构筑</strong><span id="stepCaption">1 / 8 · 种族与特质</span>
+          <button class="btn btn-sm" id="jumpTemplates" type="button">推荐流派 ↓</button>
+        </div>
+        <aside class="setup-tools" aria-label="构筑工具">
+        <div class="card collapsible-card" id="buildTemplatesCard" data-collapse-card="buildTemplates">
+          <button type="button" class="card-head" data-collapse-trigger="buildTemplates" aria-controls="panel-buildTemplates" aria-expanded="true">
+            <span class="card-heading">推荐流派</span>
+            <span class="card-head-tools">
+              <span class="badge badge-ok" id="activeTemplateBadge">5 套 v4.6.2 精选</span>
+              <span class="collapse-indicator" aria-hidden="true">收起 ▴</span>
+            </span>
+          </button>
+          <div id="panel-buildTemplates" class="card-collapse-body">
+            <p class="hint">展开查看构筑思路，套用后将替换当前配置。</p>
+            <div id="buildTemplatesGrid" class="template-grid"></div>
+          </div>
+        </div>
+        <div class="card ship-entry-card" id="shipEntryCard">
+          <div class="card-head">
+            <h2>舰船配置</h2>
+            <span class="badge" id="shipEntryBadge">护卫舰 · 未选武器</span>
+          </div>
+          <p class="hint">选择舰体与武器，按目标敌人比较配装。</p>
+          <div class="ship-entry-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btnOpenShipyard">配置舰船 →</button>
+            <button type="button" class="btn btn-sm" id="btnOpenFaunaYard">太空兽群配装 →</button>
+          </div>
+        </div>
+        </aside>
+        <div class="sim-config">
+          <!-- 步骤页 1：种族、气候偏好、舰船模组与特质 -->
+          <div class="step-pane active" data-step-pane="species">
+            <div class="card">
+              <div class="card-head">
+                <h2><span class="step-num">1</span>创始种族与舰船模组</h2>
+                <span class="badge" id="selectedSpeciesBadge">人型生物</span>
+              </div>
+              <div id="speciesClassGrid" class="pill-grid"></div>
+              <div class="sub-setting-block">
+                <div class="mini-label">舰船模组</div>
+                <div class="seg-group" id="shipGroup">
+                  <button type="button" class="seg-btn active" data-ship="default">常规舰船</button>
+                  <button type="button" class="seg-btn" data-ship="bio_ship">生物舰船</button>
+                </div>
+              </div>
+              <div class="sub-setting-block">
+                <div class="mini-label">母星气候偏好</div>
+                <div id="habGrid" class="hab-grid"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2><span class="step-num">2</span>种族特质</h2>
+                <div class="card-head-tools">
+                  <span class="badge badge-ok" id="traitPointsBadge">剩余点数 2 / 2</span>
+                  <span class="badge badge-ok" id="traitPicksBadge">槽位 0 / 5</span>
+                </div>
+              </div>
+              <div class="trait-toolbar">
+                <div class="seg-group trait-filter-group" id="traitFilterGroup">
+                  <button type="button" class="seg-btn active" data-tfilter="all">全部</button>
+                  <button type="button" class="seg-btn" data-tfilter="pos">正面</button>
+                  <button type="button" class="seg-btn" data-tfilter="neg">负面</button>
+                  <button type="button" class="seg-btn" data-tfilter="zero">0费</button>
+                </div>
+                <div class="trait-toggles">
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="optAdvTraits" />
+                    <span>飞升/进阶特质</span>
+                  </label>
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="optOnlyValidTraits" />
+                    <span>仅看可选</span>
+                  </label>
+                </div>
+              </div>
+              <div class="civic-search-row">
+                <input type="search" id="traitSearch" aria-label="搜索种族特质" class="input-sm" placeholder="搜索种族特质（如：聪慧、水生、出芽、传统、强壮）…" />
+              </div>
+              <div id="innateTraitsBar" class="innate-bar"></div>
+              <div id="traitList" class="civic-grid scroll-box-lg"></div>
+            </div>
+
+            <div class="card collapsible-card is-collapsed" id="secondaryCard">
+              <button type="button" class="card-head" id="secondaryCardHead" data-collapse-trigger="secondary" aria-controls="secondaryHint secondaryEmptyGuide secondaryBody" aria-expanded="false">
+                <span class="card-heading"><span class="step-num">3</span>副物种（双物种起源）</span>
+                <span class="card-head-tools">
+                  <span class="badge" id="secondaryBadge">无需副物种</span>
+                  <span class="collapse-indicator" id="secondaryCollapseInd" aria-hidden="true">展开 ▾</span>
+                </span>
+              </button>
+              <p class="hint" id="secondaryHint" hidden>协同进化、噬尸、机仆、同化者与永无止境巡航可在此独立捏选第二物种。</p>
+              <div id="secondaryEmptyGuide" class="secondary-empty-guide" hidden>
+                <button type="button" class="btn btn-sm" data-goto-step="origin">前往选择双物种起源 →</button>
+              </div>
+              <div id="secondaryBody" class="secondary-body" hidden>
+                <div class="sub-setting-block">
+                  <div class="mini-label">副物种类别</div>
+                  <div id="secondaryClassGrid" class="pill-grid"></div>
+                </div>
+                <div class="sub-setting-block">
+                  <div class="mini-label">母星气候偏好</div>
+                  <div id="secondaryHabGrid" class="hab-grid"></div>
+                </div>
+                <div class="sub-setting-block">
+                  <div class="trait-toolbar">
+                    <div class="card-head-tools">
+                      <span class="badge badge-ok" id="secondaryPointsBadge">点数 0 / 2</span>
+                      <span class="badge badge-ok" id="secondaryPicksBadge">槽位 0 / 5</span>
+                    </div>
+                  </div>
+                  <div class="civic-search-row">
+                    <input type="search" id="secondaryTraitSearch" aria-label="搜索副物种特质" class="input-sm" placeholder="搜索副物种特质（中文/英文ID）…" />
+                  </div>
+                  <div id="secondaryInnateBar" class="innate-bar"></div>
+                  <div id="secondaryTraitList" class="civic-grid scroll-box-lg"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card collapsible-card is-collapsed" id="rulerRightsCard" data-collapse-card="rulerRights">
+              <button type="button" class="card-head" data-collapse-trigger="rulerRights" aria-controls="panel-rulerRights" aria-expanded="false">
+                <span class="card-heading"><span class="step-num">4</span>创始统治者与物种权益</span>
+                <span class="card-head-tools">
+                  <span class="badge" id="rulerRightsBadge">恪守底线 · 完整公民权</span>
+                  <span class="collapse-indicator" aria-hidden="true">展开 ▾</span>
+                </span>
+              </button>
+              <div id="panel-rulerRights" class="card-collapse-body" hidden>
+                <div class="dual-setting-grid">
+                  <div>
+                    <div class="mini-label">开局统治者特质</div>
+                    <div id="rulerTraitGrid" class="pill-grid"></div>
+                  </div>
+                  <div>
+                    <div class="mini-label">创始物种权益</div>
+                    <div id="citizenshipGrid" class="pill-grid"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="step-nav-bar">
+              <button type="button" class="btn btn-primary btn-sm" data-goto-step="core">下一步：政体与思潮 →</button>
+            </div>
+          </div>
+
+          <!-- 步骤页 2：政体 + 思潮 -->
+          <div class="step-pane" data-step-pane="core">
+            <div class="card">
+              <div class="card-head">
+                <h2><span class="step-num">5</span>权力制度（政体）</h2>
+                <span class="badge" id="selectedAuthBadge">未选择</span>
+              </div>
+              <div id="authorityGrid" class="pill-grid"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2><span class="step-num">6</span>帝国思潮</h2>
+                <div class="card-head-tools">
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="optShowAbsolute" />
+                    <span>绝对思潮</span>
+                  </label>
+                  <span class="badge" id="ethicPointsBadge">点数 0 / 3</span>
+                </div>
+              </div>
+              <p class="hint">常规帝国共 3 点（普通 1 点、狂热 2 点，对立轴互斥）；勾选「绝对思潮」后可选 3 点纯粹思潮（占满 3 点）；格式塔固定 3 点。</p>
+              <div id="ethicGrid" class="ethic-grid"></div>
+            </div>
+
+            <div class="step-nav-bar">
+              <button type="button" class="btn btn-sm" data-goto-step="species">← 种族与特质</button>
+              <button type="button" class="btn btn-primary btn-sm" data-goto-step="origin">下一步：选择起源 →</button>
+            </div>
+          </div>
+
+          <!-- 步骤页 3：起源 -->
+          <div class="step-pane" data-step-pane="origin">
+            <div class="card">
+              <div class="card-head">
+                <h2><span class="step-num">7</span>起源</h2>
+                <input type="search" id="originSearch" aria-label="搜索起源" class="input-sm" placeholder="搜索起源（中文/英文ID）…" />
+              </div>
+              <div id="originList" class="select-grid scroll-box"></div>
+            </div>
+
+            <div class="step-nav-bar">
+              <button type="button" class="btn btn-sm" data-goto-step="core">← 政体·思潮</button>
+              <button type="button" class="btn btn-primary btn-sm" data-goto-step="civics">下一步：选择理念 →</button>
+            </div>
+          </div>
+
+          <!-- 步骤页 4：国民理念 -->
+          <div class="step-pane" data-step-pane="civics">
+            <div class="card">
+              <div class="card-head">
+                <h2><span class="step-num">8</span>国民理念</h2>
+                <div class="card-head-tools">
+                  <span class="badge" id="civicCountBadge">0 / 2</span>
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="optThirdSlot" />
+                    <span>银河行政管理(3槽)</span>
+                  </label>
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="optOnlyValidCivics" />
+                    <span>仅看可选</span>
+                  </label>
+                </div>
+              </div>
+              <div class="civic-search-row">
+                <input type="search" id="civicSearch" aria-label="搜索国民理念" class="input-sm" placeholder="搜索国民理念（中文/英文ID）…" />
+              </div>
+              <div id="civicList" class="civic-grid scroll-box-lg"></div>
+            </div>
+
+            <div class="step-nav-bar">
+              <button type="button" class="btn btn-sm" data-goto-step="origin">← 起源</button>
+              <button type="button" class="btn btn-primary btn-sm" data-goto-step="tenets">下一步：选择信条 →</button>
+            </div>
+          </div>
+
+          <!-- 步骤页 5：意识形态信条（v4.6 意志之力，最多 3 个活动信条） -->
+          <div class="step-pane" data-step-pane="tenets">
+            <div class="card">
+              <div class="card-head">
+                <h2><span class="step-num">9</span>意识形态信条</h2>
+                <div class="card-head-tools">
+                  <span class="badge" id="tenetCountBadge">0 / 3</span>
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="optOnlyValidTenets" />
+                    <span>仅看可选</span>
+                  </label>
+                </div>
+              </div>
+              <p class="hint">v4.6「意志之力」：信条随意识形态力量升级解锁，最多 3 个活动信条，每个信条分 3 档（对应力量等级 2/3/4）。国家全局修正并入结算；殖民地/星系/人口群作用域单独列出，不混入帝国总修正。</p>
+              <div class="sub-setting-block">
+                <div class="mini-label">信条档位（意识形态力量等级）</div>
+                <div class="seg-group" id="tenetTierGroup">
+                  <button type="button" class="seg-btn" data-ttenet="1">1 档</button>
+                  <button type="button" class="seg-btn" data-ttenet="2">2 档</button>
+                  <button type="button" class="seg-btn active" data-ttenet="3">3 档（满级）</button>
+                </div>
+              </div>
+              <div class="civic-search-row">
+                <input type="search" id="tenetSearch" aria-label="搜索意识形态信条" class="input-sm" placeholder="搜索信条（中文/英文ID，如：力量投射、稳定度、权威展示）…" />
+              </div>
+              <div id="tenetList" class="civic-grid scroll-box-lg"></div>
+              <div id="selectedTenetDetails" class="trad-details-box"></div>
+            </div>
+
+            <div class="step-nav-bar">
+              <button type="button" class="btn btn-sm" data-goto-step="civics">← 国民理念</button>
+              <button type="button" class="btn btn-primary btn-sm" data-goto-step="policies">下一步：帝国政策 →</button>
+            </div>
+          </div>
+
+          <!-- 步骤页 6：帝国政策（每个分类单选互斥） -->
+          <div class="step-pane" data-step-pane="policies">
+            <div class="card">
+              <div class="card-head">
+                <h2><span class="step-num">10</span>帝国政策</h2>
+                <div class="card-head-tools">
+                  <span class="badge" id="policyCountBadge">0 项</span>
+                </div>
+              </div>
+              <p class="hint">每个政策分类只能选 1 项（互斥），可留空。已选政策划分为国家全局修正，直接并入结算；外交立场、战争学说、经济/贸易政策等均在此列。</p>
+              <div class="civic-search-row">
+                <input type="search" id="policySearch" aria-label="搜索帝国政策" class="input-sm" placeholder="搜索政策（中文/英文ID，如：恃强凌弱、霸权主义、死战不退）…" />
+              </div>
+              <div id="policyList" class="civic-grid scroll-box-lg"></div>
+            </div>
+
+            <div class="step-nav-bar">
+              <button type="button" class="btn btn-sm" data-goto-step="tenets">← 意识形态信条</button>
+              <button type="button" class="btn btn-primary btn-sm" data-goto-step="traditions">下一步：选择传统 →</button>
+            </div>
+          </div>
+
+          <!-- 步骤页 7：传统树（最多 7 棵） -->
+          <div class="step-pane" data-step-pane="traditions">
+            <div class="card">
+              <div class="card-head">
+                <h2><span class="step-num">11</span>传统树</h2>
+                <div class="card-head-tools">
+                  <span class="badge" id="tradCountBadge">0 / 7</span>
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="optOnlyValidTrads" />
+                    <span>仅看可选</span>
+                  </label>
+                </div>
+              </div>
+              <p class="hint">最多选择 7 棵传统树（选中即按点满整棵树计入采纳、5 个子项与完成加成，每棵解锁 1 个飞升槽）。</p>
+              <div class="civic-search-row">
+                <input type="search" id="tradSearch" aria-label="搜索传统树" class="input-sm" placeholder="搜索传统树（中文/英文ID/效果）…" />
+              </div>
+              <div id="tradList" class="civic-grid scroll-box"></div>
+              <div id="selectedTradDetails" class="trad-details-box"></div>
+            </div>
+
+            <div class="step-nav-bar">
+              <button type="button" class="btn btn-sm" data-goto-step="policies">← 帝国政策</button>
+              <button type="button" class="btn btn-primary btn-sm" data-goto-step="perks">下一步：选择飞升 →</button>
+            </div>
+          </div>
+
+          <!-- 步骤页 8：飞升天赋（最多 8 个有序槽位） -->
+          <div class="step-pane" data-step-pane="perks">
+            <div class="card">
+              <div class="card-head">
+                <h2><span class="step-num">12</span>飞升天赋</h2>
+                <div class="card-head-tools">
+                  <span class="badge" id="perkCountBadge">0 / 8</span>
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="optAscensionTheory" />
+                    <span>飞升理论(+1槽)</span>
+                  </label>
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="optOnlyValidPerks" />
+                    <span>仅看可选</span>
+                  </label>
+                </div>
+              </div>
+              <div id="perkSlotsBar" class="perk-slots-bar"></div>
+              <div class="civic-search-row">
+                <input type="search" id="perkSearch" aria-label="搜索飞升天赋" class="input-sm" placeholder="搜索飞升天赋（如：心胜于物、万众一心、星海天罚）…" />
+              </div>
+              <div id="perkList" class="civic-grid scroll-box-lg"></div>
+            </div>
+
+            <div class="step-nav-bar">
+              <button type="button" class="btn btn-sm" data-goto-step="traditions">← 传统树</button>
+              <button type="button" class="btn btn-primary btn-sm" data-goto-step="env">下一步：游戏中期（环境·导出）→</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 模块 2：游戏中期 ================= -->
+    <section id="view-mid" class="view">
+      <div class="module-wrap">
+        <div class="phase-banner" data-phase-banner="mid"><strong>游戏中期</strong><span>叠加环境、银河议会决议与巨构/遗物加成，导出指令并分享构筑</span></div>
+        <div class="module-pane" data-step-pane="env">
+          <div class="card">
+              <div class="card-head">
+                <h2><span class="step-num">13</span>实战环境叠加</h2>
+                <span class="hint">勾选建筑与法令，实时联动岗位产出</span>
+              </div>
+              <div class="env-controls">
+                <div class="env-checks">
+                  <label class="toggle-chip">
+                    <input type="checkbox" id="envCitadel" />
+                    <span>信念堡垒（官僚凝聚力 +1 / 维护 +1）</span>
+                  </label>
+                  <label class="toggle-chip">
+                    <input type="checkbox" id="envRingworld" />
+                    <span>环世界加成（信念堡垒 +0.5 凝聚力）</span>
+                  </label>
+                  <label class="toggle-chip">
+                    <input type="checkbox" id="envSaints" />
+                    <span>法令：敬奉圣人（唯心吸引力 +25% / 官僚效率 +5%）</span>
+                  </label>
+                </div>
+                <div class="select-row">
+                  <label for="envMemorialLevel">记念主义纪念堂等级</label>
+                  <select id="envMemorialLevel" class="select-sm">
+                    <option value="0">无</option>
+                    <option value="1">1 级 · 长眠庇护所（+5%凝聚力 / -5%维护）</option>
+                    <option value="2">2 级 · 静谧之柱（+10%凝聚力 / -10%维护）</option>
+                    <option value="3">3 级 · 星海纪念堂（+15%凝聚力 / -15%维护）</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="card collapsible-card is-collapsed" id="resolutionCard" data-collapse-card="resolutions">
+              <button type="button" class="card-head" data-collapse-trigger="resolutions" aria-controls="panel-resolutions" aria-expanded="false">
+                <span class="card-heading"><span class="step-num">14</span>银河议会决议</span>
+                <span class="card-head-tools">
+                  <span class="badge" id="resolutionCountBadge">0 项</span>
+                  <span class="collapse-indicator" aria-hidden="true">展开 ▾</span>
+                </span>
+              </button>
+              <div id="panel-resolutions" class="card-collapse-body" hidden>
+                <p class="hint">游戏中期可通过银河议会投票通过的决议。此处列出带明确帝国数值修正的决议，可多选并计入结算；多数决议为剧情/阵营解锁，源码未给静态数值的请到源码百科检索。决议前置条件含未建模触发器时以「未校验条件」提示，不拦截。</p>
+                <div class="civic-search-row">
+                  <input type="search" id="resolutionSearch" aria-label="搜索银河议会决议" class="input-sm" placeholder="搜索决议（中文/英文ID，如：泛星系贸易市场、统一战线）…" />
+                </div>
+                <div id="resolutionList" class="civic-grid scroll-box-md"></div>
+              </div>
+            </div>
+
+            <div class="card collapsible-card is-collapsed" id="midStructuresCard" data-collapse-card="midStructs">
+              <button type="button" class="card-head" data-collapse-trigger="midStructs" aria-controls="panel-midStructs" aria-expanded="false">
+                <span class="card-heading"><span class="step-num">15</span>巨构 · 星基 · 遗物加成</span>
+                <span class="card-head-tools">
+                  <span class="badge" id="midStructCountBadge">0 项</span>
+                  <span class="collapse-indicator" aria-hidden="true">展开 ▾</span>
+                </span>
+              </button>
+              <div id="panel-midStructs" class="card-collapse-body" hidden>
+                <p class="hint">游戏中后期建成的巨构、星基建筑/模块与持有的遗物。勾选带帝国全局数值修正的条目，直接计入结算；条件/星球/星系级修正单独列出，不混入帝国总修正。巨构按最终形态去重。</p>
+                <div class="civic-search-row">
+                  <input type="search" id="midStructSearch" aria-label="搜索巨构、星基建筑与遗物" class="input-sm" placeholder="搜索巨构/星基/遗物（如：戴森球、使馆、哨兵）…" />
+                </div>
+                <div id="midStructList" class="civic-grid scroll-box-md"></div>
+              </div>
+            </div>
+
+            <div class="card mobile-export-card">
+              <div class="card-head">
+                <h2>构筑导出与操作</h2>
+              </div>
+              <div class="export-actions">
+                <button class="btn btn-primary btn-sm" id="btnCopyConsole" type="button">复制控制台测试指令</button>
+                <button class="btn btn-sm" id="btnShareUrl" type="button">复制分享链接</button>
+                <button class="btn btn-ghost btn-sm" id="presetReset" type="button">重置全部构筑</button>
+              </div>
+            </div>
+
+            <div class="step-nav-bar">
+              <button type="button" class="btn btn-sm" data-goto-step="perks">← 飞升天赋</button>
+              <button type="button" class="btn btn-primary btn-sm" data-goto-step="summary">查看结算面板 →</button>
+            </div>
+          </div>
+        </div>
+    </section>
+
+    <!-- ================= 模块 3：游戏后期 ================= -->
+    <section id="view-late" class="view">
+      <div class="module-wrap">
+        <div class="phase-banner" data-phase-banner="late"><strong>游戏后期</strong><span>查看合法性诊断、岗位产出、舰队与帝国修正汇总</span></div>
+        <aside class="sim-summary" id="simSummarySection">
+          <div class="card summary-sticky">
+            <div class="card-head">
+              <h2>构筑诊断与实时数据</h2>
+              <span class="badge" id="buildStatusBadge">待配置</span>
+            </div>
+            <div id="buildWarnings" class="warnings-box"></div>
+
+            <!-- 流派强度四维诊断 -->
+            <div class="sub-section">
+              <h3>流派强度诊断</h3>
+              <div id="strengthDiagnosis" class="diagnosis-list"></div>
+              <details class="baseline-note" id="baselineNote">
+                <summary class="baseline-head">评价基准声明（社区口径与版本说明）</summary>
+                <p>本工具按 <strong id="baselineVersion">v4.6.2「北冕座」</strong> 开局规则计算，科技与传统花费取默认 <strong>1.0×</strong>（源码 <code>TECH_COST_DEFAULT</code> / <code>TRADITION_COST_DEFAULT = 1.0</code>）。</p>
+                <p><strong>不含</strong>难度加成、危机强度缩放、银河设置、DLC 差异与实时运营变量；面板强度只反映已选构筑的静态修正与乘区结构，<strong>不等于实战胜率或通关速度</strong>。</p>
+                <p class="baseline-tail">实际对局请按你自己的难度与倍率重新评估：难度会额外缩放科技花费（源码 <code>TECH_COST_DIFFICULTY_SCALE_MULT = 0.025</code>）；危机强度等设置未在脚本层暴露默认值，本工具未纳入。</p>
+                <p class="baseline-tail">评级采用 <strong>4.6「北冕座」社区口径</strong>（S/A/B/C/D）：核心机制与成型/门槛按社区定性判据（S/A 档组件、锁定与规模代价）；<strong>有效产出</strong>（经济/科研修正）与<strong>军事效能</strong>（射速/容量/指挥/武器）按社区量化指标折算。按<strong>政体分组</strong>（有机体 / 蜂群 / 智械 / 巨企），不跨组比较。社区各榜<strong>无公开加权算式</strong>，分档为辅助判断，非游戏源码内置排名；早期 B站 2.2 的分期权重公式已过时、不再采用。1525 / 5525 通关门槛等实战基准未纳入。</p>
+              </details>
+            </div>
+
+            <!-- 岗位实战模拟 -->
+            <div class="sub-section">
+              <h3>核心岗位实战面板（每 100 人口单位）</h3>
+              <div id="jobSimOutput" class="job-cards"></div>
+            </div>
+
+            <!-- 物种人口与增长 -->
+            <div class="sub-section">
+              <h3>物种人口与增长（每 100 人口单位）</h3>
+              <div id="speciesEconomyOutput" class="job-cards"></div>
+            </div>
+
+            <!-- 舰队配置预览 -->
+            <div class="sub-section">
+              <h3>舰队配置预览</h3>
+              <div id="fleetOutput" class="job-cards"></div>
+            </div>
+
+            <!-- 议会职位模拟 -->
+            <div class="sub-section">
+              <div class="sub-head">
+                <h3>议会职位加成</h3>
+                <label class="slider-label">
+                  议员等级：<strong id="councilorLevelVal">10</strong>
+                  <input type="range" id="councilorLevel" min="1" max="10" value="10" />
+                </label>
+              </div>
+              <div id="councilorOutput" class="councilor-list"></div>
+            </div>
+
+            <!-- 帝国总修正 -->
+            <div class="sub-section">
+              <h3>帝国与星球汇总修正</h3>
+              <div id="modifierSummary" class="mod-list"></div>
+            </div>
+
+            <!-- 特殊机制说明 -->
+            <div class="sub-section">
+              <h3>物种修正与特殊效果</h3>
+              <div id="specialEffects" class="effects-list"></div>
+            </div>
+          </div>
+
+          <div class="step-nav-bar">
+            <button type="button" class="btn btn-sm" data-goto-step="perks">← 调整飞升</button>
+            <button type="button" class="btn btn-sm" data-goto-step="env">环境与导出 →</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= 模块 4：舰船强度与预设 ================= -->
+    <section id="view-ships" class="view">
+      <div class="card" id="shipLoadError" role="alert" hidden>
+        <span></span> <button type="button" class="btn btn-sm">重试</button>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>舰船强度工坊</h2>
+          <span class="badge" id="shipyardBadge">护卫舰 · 未选武器</span>
+        </div>
+        <p class="hint">强度口径（基于本机游戏源码数值）：<strong>有效伤害分 = 基础DPS × 命中率 × 穿透后防御倍率 × 射程系数</strong>；<strong>命中率 = 命中 − max(0, 目标闪避 − 追踪)</strong>；<strong>穿透后倍率</strong>按目标盾/甲/体权重分层折算（含护盾穿透、装甲穿透）；<strong>射程系数</strong> 0.80~1.15（对数，仅表达先手/开火机会，非战斗模拟）；<strong>性价比 = 有效伤害分 ÷ 合金成本</strong>。目标敌人防御轮廓来自 <code>common/global_ship_designs</code> 的防御组件构成，闪避来自 <code>common/ship_sizes</code>。</p>
+        <div class="sub-setting-block">
+          <div class="mini-label">舰船模组</div>
+          <div class="seg-group" id="shipyardCategory">
+            <button type="button" class="seg-btn active" data-shipcat="default">常规舰船</button>
+            <button type="button" class="seg-btn" data-shipcat="bio_ship">生物舰船</button>
+            <button type="button" class="seg-btn" data-shipcat="space_fauna">太空兽群</button>
+          </div>
+        </div>
+        <div class="sub-setting-block">
+          <div class="mini-label">目标敌人（决定 盾/甲/体 权重与闪避）</div>
+          <div class="seg-group" id="shipyardEnemyTabs"></div>
+        </div>
+        <div class="sub-setting-block">
+          <div class="mini-label">舰体</div>
+          <div id="shipyardHullGrid" class="pill-grid"></div>
+        </div>
+        <div class="sub-setting-block">
+          <div class="mini-label">当前舰体属性（源码数值）</div>
+          <div id="shipyardHullStats" class="job-metrics"></div>
+        </div>
+      </div>
+
+      <div class="card" id="shipDesignerCard">
+        <div class="card-head">
+          <h2>舰船设计器 · 针对配装蓝图</h2>
+          <div class="card-head-tools">
+            <span class="badge badge-ok" id="shipDesignerBadge">护卫舰 · 均衡</span>
+            <button type="button" class="btn btn-ghost btn-xs" id="btnResetShipSections" hidden>恢复推荐舰段</button>
+          </div>
+        </div>
+        <p class="hint" id="shipDesignerHint">按游戏内舰船设计器还原当前舰体各舱段槽位、通用防御/辅助槽与右侧核心必装系统；点击各舱段顶部可自由切换源码舰段。</p>
+        <div id="shipDesignerMount" class="ship-designer"></div>
+      </div>
+
+      <div class="card collapsible-card is-collapsed" data-collapse-card="weaponRank">
+        <button type="button" class="card-head" data-collapse-trigger="weaponRank" aria-controls="panel-weaponRank" aria-expanded="false">
+          <span class="card-heading">武器强度排行</span>
+          <span class="card-head-tools">
+            <span class="badge" id="shipyardRankBadge">按有效分排序</span>
+            <span class="collapse-indicator" aria-hidden="true">展开 ▾</span>
+          </span>
+        </button>
+        <div id="panel-weaponRank" class="card-collapse-body" hidden>
+          <p class="hint" id="shipyardRankHint">按综合强度分排序</p>
+          <div id="shipyardWeaponRank" class="shipyard-rank scroll-box-lg"></div>
+        </div>
+      </div>
+
+      <div class="card collapsible-card is-collapsed" id="shipCompCard" data-collapse-card="shipComp">
+        <button type="button" class="card-head" data-collapse-trigger="shipComp" aria-controls="panel-shipComp" aria-expanded="false">
+          <span class="card-heading">舰船组件速查</span>
+          <span class="card-head-tools">
+            <span class="badge" id="shipCompCountBadge">0 项</span>
+            <span class="collapse-indicator" aria-hidden="true">展开 ▾</span>
+          </span>
+        </button>
+        <div id="panel-shipComp" class="card-collapse-body" hidden>
+          <p class="hint">基于源码 <code>component_sets</code> 与 <code>component_templates</code> 聚合：按适用体系与槽位分类查看护盾、装甲、核心部件、辅助槽与武器数值。</p>
+          <div class="ship-comp-toolbar">
+            <div class="seg-group" id="shipCompSystemTabs" role="tablist" aria-label="组件适用体系筛选">
+              <button type="button" class="seg-btn active" data-compsys="auto">当前模组</button>
+              <button type="button" class="seg-btn" data-compsys="default">常规舰船</button>
+              <button type="button" class="seg-btn" data-compsys="bio_ship">生物舰船</button>
+              <button type="button" class="seg-btn" data-compsys="fauna">太空兽群</button>
+              <button type="button" class="seg-btn" data-compsys="all">全部</button>
+            </div>
+            <input type="search" id="shipCompSearch" aria-label="搜索舰船组件" class="input-sm" placeholder="搜索组件名、ID、属性或前置科技（如：偏射盾、龙鳞、隐形、加力）…" />
+          </div>
+          <div class="codex-cats ship-comp-cats" id="shipCompCatTabs" role="tablist" aria-label="组件功能分类"></div>
+          <div id="shipCompGroups" class="ship-comp-grid"></div>
+          <div class="codex-more-wrap" id="shipCompMoreWrap" hidden>
+            <button type="button" class="btn btn-sm" id="shipCompMore">展开全部</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card collapsible-card is-collapsed" data-collapse-card="shipPresets">
+        <button type="button" class="card-head" data-collapse-trigger="shipPresets" aria-controls="panel-shipPresets" aria-expanded="false">
+          <span class="card-heading">强度预设</span>
+          <span class="card-head-tools">
+            <span class="badge" id="shipyardPresetBadge">0 套</span>
+            <span class="collapse-indicator" aria-hidden="true">展开 ▾</span>
+          </span>
+        </button>
+        <div id="panel-shipPresets" class="card-collapse-body" hidden>
+          <p class="hint">点击即应用「舰体 + 武器」并同步到开局前设定（按当前目标敌人计算）</p>
+          <div id="shipyardPresets" class="civic-grid"></div>
+        </div>
+      </div>
+
+      <div class="card collapsible-card is-collapsed" data-collapse-card="enemyRecs">
+        <button type="button" class="card-head" data-collapse-trigger="enemyRecs" aria-controls="panel-enemyRecs" aria-expanded="false">
+          <span class="card-heading">事件敌人 · 针对配船</span>
+          <span class="card-head-tools">
+            <span class="badge">12 类敌人</span>
+            <span class="collapse-indicator" aria-hidden="true">展开 ▾</span>
+          </span>
+        </button>
+        <div id="panel-enemyRecs" class="card-collapse-body" hidden>
+          <p class="hint">按当前舰体 + 敌人防御轮廓给出针对武器与按槽位的完整配装（12 类敌人/天灾 + 均衡参照），点击切换目标</p>
+          <div id="shipyardEnemyRecs" class="civic-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 模块 5：全量源码百科 ================= -->
+    <section id="view-codex" class="view">
+      <div class="card" id="codexLoadError" role="alert" hidden>
+        <span></span> <button type="button" class="btn btn-sm">重试</button>
+      </div>
+      <div class="card codex-bar">
+        <label class="mini-label" for="categorySearch">百科分类</label>
+        <input id="categorySearch" type="search" class="input-sm" placeholder="筛选分类…"/>
+        <p class="hint" id="categoryEmpty" hidden>没有匹配分类，请更换关键词。</p>
+        <div class="codex-cats" id="codexCats"></div>
+      </div>
+      <div class="codex-results">
+        <div class="codex-search-wrap">
+          <input type="search" id="codexSearch" aria-label="搜索源码百科" class="input-lg" placeholder="输入中文名、英文 ID 或关键词（如：拜占庭、敬奉圣人）…" />
+          <span class="badge" id="codexCount">0 条</span>
+        </div>
+      <div id="codexGrid" class="codex-grid"></div>
+      <div class="codex-more-wrap">
+        <button id="codexLoadMore" class="btn" type="button" hidden>加载更多</button>
+      </div>
+      </div>
+    </section>
+
+    <footer class="site-footer" id="versionBadge">正在加载本机源码数据…</footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js?v=20261226d" defer></script>
+</body>
+</html>

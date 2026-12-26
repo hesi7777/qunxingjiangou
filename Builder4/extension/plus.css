@@ -1,0 +1,104 @@
+/* 所有扩展样式限定在工作栏和右侧摘要中 */
+:is(#builder4,#b4-summary) {
+  --edge:var(--border,#283b50);
+  --paper:var(--surface,#111e2f);
+  --tile:var(--surface-2,#17293b);
+  --ink:var(--text,#e4ecf6);
+  --tone:var(--accent,#64e1cd);
+  --sub:var(--muted,#a4b8ce);
+  --wash:color-mix(in srgb,var(--tone) 8%,var(--paper));
+  font-size:13px;line-height:1.6;color:var(--ink);
+  border:1px solid var(--edge);border-radius:14px;
+  margin:0 0 14px;background:var(--paper);
+  overflow-wrap:anywhere;min-width:0;
+  scroll-margin-top:145px;
+}
+#builder4:empty {display:none}
+#builder4 * ,#b4-summary * {box-sizing:border-box}
+#builder4 .b4-nav, :is(#builder4,#b4-summary) :is(.b4-line,.b4-actions,.b4-list,.b4-navend,.b4-strip){
+  display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap;
+}
+#builder4 .b4-nav {padding:9px 11px;justify-content:space-between;gap:10px}
+#builder4 .b4-strip {flex-wrap:nowrap;overflow:auto;scrollbar-width:thin;max-width:100%}
+#builder4 .b4-navend {margin-left:auto}
+:is(#builder4,#b4-summary) .b4-line {justify-content:space-between}
+:is(#builder4,#b4-summary) :is(h2,h3,h4,p) {margin:0}
+:is(#builder4,#b4-summary) h2 {font-size:17px;font-weight:650}
+:is(#builder4,#b4-summary) h3 {font-size:15px;font-weight:650}
+:is(#builder4,#b4-summary) :is(p,small) {color:var(--sub)}
+:is(#builder4,#b4-summary) p {margin:8px 0;white-space:pre-line}
+:is(#builder4,#b4-summary) :is(input:not([type=checkbox]),select,button,.b4-file) {
+  border:1px solid var(--edge);border-radius:8px;min-height:34px;padding:6px 11px;
+  background:var(--tile);color:var(--ink);font:inherit;font-size:13px;
+  transition:border-color .16s,background .16s;max-width:100%;min-width:0;
+}
+:is(#builder4,#b4-summary) :is(button,select,.b4-file,summary) {cursor:pointer}
+:is(#builder4,#b4-summary) :is(button,.b4-file):hover {color:var(--tone);border-color:var(--tone)}
+#builder4 .b4-strip button {flex:none;background:transparent;border-color:transparent;white-space:nowrap;font-weight:600}
+#builder4 .b4-strip button[aria-pressed=true],#builder4 .b4-strip button:hover {background:var(--wash);color:var(--tone);border-color:var(--edge)}
+:is(#builder4,#b4-summary) button.b4-primary {background:var(--tone);color:var(--accent-ink,#051b24);font-weight:650}
+#builder4 button:disabled {opacity:.5;cursor:default}
+#builder4 input[type=file] {position:absolute;width:1px;opacity:0;pointer-events:none}
+#builder4 .b4-file:focus-within {outline:2px solid var(--tone)}
+#builder4 input[type=number]{width:80px}
+#builder4 input[type=search],#builder4 #b4-name,#builder4 #b4-note {flex:auto;min-width:min(220px,100%)}
+#b4-message {background:var(--wash);padding:9px 14px;white-space:pre-line;border-radius:0 0 13px 13px}
+#b4-page {border-top:1px solid var(--edge);padding:18px}
+#b4-content {margin-top:13px;max-height:62vh;overflow:auto;scrollbar-width:thin;padding:2px 5px 3px 2px}
+#b4-content .b4-actions {margin:8px 0}
+#b4-content .b4-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;margin-block:12px}
+#b4-content article {padding:14px;border:1px solid var(--edge);border-radius:12px;min-width:0;background:linear-gradient(140deg,var(--wash),var(--paper) 70%)}
+#b4-content :is(th,td) {padding:9px;text-align:left;border-bottom:1px solid var(--edge)}
+#b4-content table {border-collapse:collapse;width:100%;table-layout:fixed}
+#b4-content th {color:var(--tone)}
+#b4-content .b4-split {display:grid;grid-template-columns:minmax(200px,34%) minmax(0,1fr);gap:12px}
+#b4-hits,#b4-detail {overflow:auto;max-height:44vh;scrollbar-width:thin}
+#b4-hits button {display:block;width:100%;text-align:left;margin-bottom:6px}
+#b4-detail .b4-line {margin-top:8px}
+#b4-content .b4-task {border-top:1px solid var(--edge);padding-top:10px;margin-top:10px}
+#b4-content .b4-task label:has(:checked) {text-decoration:line-through;color:var(--sub)}
+#b4-content .b4-task button {font-size:12px;padding:4px 8px}
+.b4-tech {padding:6px 0 6px 12px;border-left:1px solid var(--edge)}
+#b4-summary {padding:16px}
+#b4-summary .b4-actions {margin-top:10px}
+#b4-summary .b4-actions button {flex:1}
+#b4-summary .b4-list {max-height:128px;overflow-y:auto;scrollbar-width:thin}
+#b4-summary .b4-list button {min-height:27px;font-size:12px;padding:3px 7px}
+#b4-summary details {margin-top:12px;border-top:1px solid var(--edge);padding-top:8px}
+#b4-summary .b4-alert {color:var(--bad,#ff937f)}
+#b4-summary b {color:var(--tone)}
+.b4-radar {display:block;width:100%;max-width:330px;margin:auto;stroke:var(--edge);fill:none}
+.b4-radar text {text-anchor:middle;font-size:10px;fill:var(--ink);stroke:none}
+.b4-radar .b4-value {stroke:var(--tone);stroke-width:1.75;fill:color-mix(in srgb,var(--tone) 18%,transparent)}
+#b4-summary .b4-hint {font-size:12px}
+@media(min-width:1025px){
+  #view-setup .setup-tools:has(#b4-summary) {position:sticky;top:133px;max-height:calc(100vh - 150px);overflow:auto;scrollbar-width:thin;scroll-padding-top:4px}
+}
+@media(max-width:1024px){
+  #builder4 .b4-strip{width:100%;scrollbar-width:none}
+  #builder4 {scroll-margin-top:160px}
+  #b4-page {padding:12px}
+  #b4-content .b4-split {grid-template-columns:minmax(0,1fr)}
+  #b4-hits {max-height:20vh}
+  #b4-content {max-height:none}
+  #b4-content #b4-detail {max-height:none}
+  #builder4 .b4-nav {gap:5px}
+  #builder4 :is(button,input,select,.b4-file),#b4-summary button {min-height:40px}
+  #builder4 input {font-size:16px}
+  #builder4 .b4-navend {margin-left:0}
+}
+@media(max-width:480px){
+  #b4-content :is(td,th) {padding:6px 3px;font-size:12px}
+  #b4-content .b4-grid {grid-template-columns:minmax(0,1fr)}
+}
+.b4-stars::before {
+  content:"";position:fixed;pointer-events:none;inset:0;z-index:-1;
+  background-image:radial-gradient(circle at 22% 17%,var(--accent) 0 .8px,transparent 1px),radial-gradient(circle at 66% 13%,var(--text) 0 .7px,transparent 1px),radial-gradient(circle at 44% 87%,var(--accent) 0 .6px,transparent 1px);
+  background-size:127px 151px,101px 87px,169px 113px;opacity:.3
+}
+@media(prefers-reduced-motion:no-preference){
+  .b4-stars::before{animation:b4-drift 120s linear infinite alternate}
+  #b4-page:not([hidden]){animation:b4-show .18s ease-out}
+  @keyframes b4-drift{to{background-position:70px 65px,-80px 20px,28px -53px}}
+  @keyframes b4-show{from{opacity:.3;transform:translateY(-4px)}}
+}
