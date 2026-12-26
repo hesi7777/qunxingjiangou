@@ -103,6 +103,7 @@ const DB = {
   council_agendas: [],
 };
 
+const CODEX_PAGE_SIZE = 60;
 const createDefaultState = () => ({
   authority: "",
   speciesClass: "HUM",
@@ -175,7 +176,7 @@ const createDefaultState = () => ({
   lastSetupStep: "species",
   activePhase: "setup",
   codexCat: "civics",
-  codexLimit: 60,
+  codexLimit: CODEX_PAGE_SIZE,
 });
 const STATE = createDefaultState();
 
@@ -650,22 +651,19 @@ function normalizeDataset(data) {
 }
 
 function normalizeDBTexts() {
-  getNameIndex();
-  const values = Object.values(DB);
-  for (let i = 0; i < values.length; i++) normalizeDataset(values[i]);
-  getNameIndex(); // 清洗后刷新名称索引
+  for (const file of CORE_FILES) normalizeDataset(DB[file]);
 }
 
 function getSpeciesClassObj(ctx = STATE) {
-  return DB.species_classes.find((x) => x.id === ctx.speciesClass) || null;
+  return findById(DB.species_classes, ctx.speciesClass) || null;
 }
 
 function getForcedTraits(ctx = STATE) {
   const out = [];
-  const orig = DB.origins.find((x) => x.id === ctx.origin);
+  const orig = findById(DB.origins, ctx.origin);
   if (orig?.forced_traits) out.push(...orig.forced_traits);
   for (const cid of ctx.civics || []) {
-    const c = DB.civics.find((x) => x.id === cid);
+    const c = findById(DB.civics, cid);
     if (c?.forced_traits) out.push(...c.forced_traits);
   }
   return [...new Set(out)];
@@ -687,7 +685,7 @@ function getAllSpeciesTraitIds(ctx = STATE) {
 }
 
 function getCurrentPlanetClass(ctx = STATE) {
-  const hab = DB.species_traits.find((x) => x.id === ctx.habitability);
+  const hab = findById(DB.species_traits, ctx.habitability);
   return hab?.planet_class || "";
 }
 
@@ -700,7 +698,7 @@ function getSecondaryRule(ctx = STATE) {
 }
 
 function getSecondaryClassObj(ctx = STATE) {
-  return DB.species_classes.find((x) => x.id === ctx.secondary?.classId) || null;
+  return findById(DB.species_classes, ctx.secondary?.classId) || null;
 }
 
 // 副物种保留帝国政体/思潮/起源/理念/传统/飞升上下文，仅独立物种字段
@@ -726,19 +724,21 @@ function getSecondaryTraitIds(ctx = STATE) {
   return [...new Set(ids)];
 }
 
-function hasAdvancedGeneTradition(ctx = STATE) {
+// 主副物种分别建立一次校验上下文，不跨渲染缓存可变构筑状态。
+function traitContext(ctx) {
   const helpers = buildEvalHelpers(ctx);
-  return ADVANCED_GENE_TRADITIONS.some((id) => helpers.hasSubTradition(id));
-}
-
-function hasTransgenicTradition(ctx = STATE) {
-  const helpers = buildEvalHelpers(ctx);
-  return helpers.hasSubTradition("tr_genetics_finish") && helpers.hasSubTradition("tr_genetics_enhanced_expression");
+  return {
+    helpers,
+    traitIds: getAllSpeciesTraitIds(ctx),
+    planet: getCurrentPlanetClass(ctx),
+    advanced: ADVANCED_GENE_TRADITIONS.some(id => helpers.hasSubTradition(id)),
+    transgenic: helpers.hasSubTradition("tr_genetics_finish") && helpers.hasSubTradition("tr_genetics_enhanced_expression"),
+  };
 }
 
 // 特质动态费用：机械师起源 -1；纯净·典范基因学 -1；克隆·体细胞合成可免费获得缸养
-function getTraitCost(traitOrId, ctx = STATE) {
-  const tr = typeof traitOrId === "string" ? DB.species_traits.find((x) => x.id === traitOrId) : traitOrId;
+function getTraitCost(traitOrId, ctx = STATE, helpers = null) {
+  const tr = typeof traitOrId === "string" ? findById(DB.species_traits, traitOrId) : traitOrId;
   if (!tr) return { cost: 0, base: 0, notes: [] };
   const base = tr.cost || 0;
   let cost = base;
@@ -748,7 +748,7 @@ function getTraitCost(traitOrId, ctx = STATE) {
     notes.push("机械师起源 -1");
   }
   if (ADVANCED_TRAIT_IDS.includes(tr.id)) {
-    const helpers = buildEvalHelpers(ctx);
+    helpers ??= buildEvalHelpers(ctx);
     if (helpers.hasSubTradition("tr_purity_exemplary_genetics")) {
       cost -= 1;
       notes.push("纯净·典范基因学 -1");
@@ -761,43 +761,27 @@ function getTraitCost(traitOrId, ctx = STATE) {
   return { cost, base, notes };
 }
 
-// id→名称索引：校验器/文本归一化会对同一批 ID 反复查名，线性 find 是隐藏热点。
-// 以 DB 数组引用作为缓存指纹，数据集替换或懒加载后立即自动重建，无需手动失效。
+// 按数据集引用建立索引，换表后自动失效。保留对象引用，文本清洗后可直接读到新名称。
+const recordsByList = new WeakMap();
+function findById(list, id) {
+  if (!Array.isArray(list)) return undefined;
+  let index = recordsByList.get(list);
+  if (!index) {
+    index = new Map();
+    for (const row of list) {
+      if (!index.has(row.id)) index.set(row.id, row); // 和 Array.find 一样取第一条
+    }
+    recordsByList.set(list, index);
+  }
+  return index.get(id);
+}
+
 const NAME_SCOPES = {
   authority: "authorities", ethics: "ethics", origin: "origins", civics: "civics",
   perk: "ascension_perks", tradition: "traditions", tech: "technologies",
   edict: "edicts", building: "buildings", species_class: "species_classes",
   trait: "species_traits",
 };
-let nameIndex = null;
-let nameIndexRefs = null;
-function getNameIndex() {
-  const keys = Object.keys(NAME_SCOPES);
-  // 科技/建筑译名走 meta.lookup_names 轻量字典，全量 JSON 留在按需加载
-  const dict = DB.meta?.lookup_names || null;
-  const refs = keys.map((k) => (k === "tech" || k === "building") ? dict : DB[NAME_SCOPES[k]]);
-  if (nameIndex && nameIndexRefs && keys.length === nameIndexRefs.length &&
-      refs.every((r, i) => r === nameIndexRefs[i])) return nameIndex;
-  nameIndex = {};
-  for (let i = 0; i < keys.length; i++) {
-    const k = keys[i];
-    const map = new Map();
-    if ((k === "tech" || k === "building") && dict) {
-      const sub = dict[k] || {};
-      for (const id of Object.keys(sub)) map.set(id, sub[id]);
-    } else if (Array.isArray(refs[i])) {
-      const list = refs[i];
-      for (let j = 0; j < list.length; j++) {
-        const item = list[j];
-        if (item && item.id !== undefined) map.set(item.id, item.name);
-      }
-    }
-    nameIndex[k] = map;
-  }
-  nameIndexRefs = refs;
-  return nameIndex;
-}
-
 function lookupName(scope, id) {
   if (scope === "policy" || scope === "starbase_building") {
     const parts = String(id).split(":");
@@ -807,15 +791,17 @@ function lookupName(scope, id) {
     return { MACHINE: "智械物种", BIOLOGICAL: "有机物种", LITHOID: "岩石物种" }[id] || id;
   }
   if (scope === "preferred_planet_class") {
-    const pcName = (DB.planet_classes || []).find((p) => p.id === id)?.name;
+    const pcName = findById(DB.planet_classes, id)?.name;
     return pcName || ORIGIN_PREF_LABELS[id] || id;
   }
-  return getNameIndex()[scope]?.get(id) || id;
+  const names = DB.meta?.lookup_names?.[scope];
+  if (names && Object.hasOwn(names, id)) return names[id] || id;
+  return findById(DB[NAME_SCOPES[scope]], id)?.name || id;
 }
 
-function checkItemValidity(item, ctx) {
-  const p1 = evalConditionNode(item.potential, ctx);
-  const p2 = evalConditionNode(item.possible, ctx);
+function checkItemValidity(item, ctx, helpers = buildEvalHelpers(ctx)) {
+  const p1 = evalConditionNode(item.potential, ctx, null, helpers);
+  const p2 = evalConditionNode(item.possible, ctx, null, helpers);
   const reasons = [...new Set([...p1.reasons, ...p2.reasons])];
   const unknowns = [...new Set([...(p1.unknowns || []), ...(p2.unknowns || [])])];
   return { ok: reasons.length === 0, reasons, unknowns };
@@ -995,18 +981,18 @@ function computeEmpireTraitBonuses(ctx = STATE) {
       if (typeof v === "number") mods[k] = (mods[k] || 0) + v;
     }
   };
-  const orig = DB.origins.find((x) => x.id === ctx.origin);
+  const orig = findById(DB.origins, ctx.origin);
   if (orig) add(orig.modifiers);
   for (const cid of ctx.civics || []) {
-    const c = DB.civics.find((x) => x.id === cid);
+    const c = findById(DB.civics, cid);
     if (c) add(c.modifiers);
   }
   for (const tid of ctx.traditions || []) {
-    const tr = DB.traditions.find((x) => x.id === tid);
+    const tr = findById(DB.traditions, tid);
     if (tr) add(getTraditionEffectiveMods(tr, ctx));
   }
   for (const pid of ctx.ascensionPerks || []) {
-    const ap = DB.ascension_perks.find((x) => x.id === pid);
+    const ap = findById(DB.ascension_perks, pid);
     if (ap) add(ap.modifiers);
   }
   return mods;
@@ -1041,7 +1027,7 @@ function computeTraitBudget(ctx = STATE, empireMods = null) {
   let spentPoints = 0;
   let usedPicks = 0;
   for (const tid of manual) {
-    const tr = DB.species_traits.find((x) => x.id === tid);
+    const tr = findById(DB.species_traits, tid);
     if (!tr || tr.is_innate || tr.is_habitability) continue;
     const { cost } = getTraitCost(tr, ctx);
     spentPoints += cost;
@@ -1091,7 +1077,7 @@ function computeSecondaryBudget(ctx = STATE) {
   let spentPoints = 0;
   let usedPicks = 0;
   for (const tid of manual) {
-    const tr = DB.species_traits.find((x) => x.id === tid);
+    const tr = findById(DB.species_traits, tid);
     if (!tr || tr.is_innate || tr.is_habitability) continue;
     const { cost } = getTraitCost(tr, pseudoCtx);
     spentPoints += cost;
@@ -1112,7 +1098,7 @@ function computeSecondaryBudget(ctx = STATE) {
   };
 }
 
-function checkTraitValidity(trait, ctx = STATE) {
+function checkTraitValidity(trait, ctx = STATE, facts = traitContext(ctx)) {
   const reasons = [];
   const arch = ctx.species || "BIOLOGICAL";
   const allowAdv = Boolean(ctx.showAdvTraits);
@@ -1129,7 +1115,7 @@ function checkTraitValidity(trait, ctx = STATE) {
   // 种族表型限制（转基因需旧版基因传统完成 + 等位基因表达；4.6 启用生化 DLC 后该旧树已被替换，
   // 因此 UI 中仅能通过开启“飞升/进阶特质”预览模拟跨物种表型；分享链接若仍带旧树则照常放行）
   if (trait.species_classes && trait.species_classes.length > 0 && !trait.species_classes.includes(ctx.speciesClass)) {
-    if (!allowAdv && !hasTransgenicTradition(ctx)) {
+    if (!allowAdv && !facts.transgenic) {
       const names = trait.species_classes.map((c) => lookupName("species_class", c)).slice(0, 3).join("/");
       reasons.push(`仅限 ${names} 种族（当前版本需开启“飞升/进阶特质”预览模拟转基因）`);
     }
@@ -1141,12 +1127,12 @@ function checkTraitValidity(trait, ctx = STATE) {
   }
 
   // 进阶基因特质：需对应基因飞升子分支传统（或开启“飞升/进阶特质”预览开关）
-  if (ADVANCED_TRAIT_IDS.includes(trait.id) && !allowAdv && !hasAdvancedGeneTradition(ctx)) {
+  if (ADVANCED_TRAIT_IDS.includes(trait.id) && !allowAdv && !facts.advanced) {
     reasons.push("需基因飞升子分支传统（纯净/克隆/变异/基因增强表达）");
   }
 
   // 气候偏好限制
-  const pc = getCurrentPlanetClass(ctx);
+  const pc = facts.planet;
   if (trait.allowed_planet_classes && trait.allowed_planet_classes.length > 0 && pc && !allowAdv) {
     if (!trait.allowed_planet_classes.includes(pc)) {
       const pcLabelMap = { pc_ocean: "海洋", pc_volcanic: "火山", pc_desert: "沙漠", pc_arid: "干旱", pc_savannah: "草原", pc_tropical: "热带", pc_continental: "陆地", pc_arctic: "极地", pc_tundra: "苔原", pc_alpine: "高山" };
@@ -1156,9 +1142,9 @@ function checkTraitValidity(trait, ctx = STATE) {
   }
 
   // 互斥特质（双向检查）
-  const others = getAllSpeciesTraitIds(ctx).filter((id) => id !== trait.id);
-  for (const oid of others) {
-    const oObj = DB.species_traits.find((x) => x.id === oid);
+  for (const oid of facts.traitIds) {
+    if (oid === trait.id) continue;
+    const oObj = findById(DB.species_traits, oid);
     if (trait.opposites?.includes(oid) || oObj?.opposites?.includes(trait.id)) {
       reasons.push(`与【${oObj?.name || oid}】互斥`);
       break;
@@ -1521,7 +1507,7 @@ const ORIGIN_PREF_LABELS = {
 };
 
 function getOriginHabitabilityPref(ctx = STATE) {
-  const orig = DB.origins.find((x) => x.id === ctx.origin);
+  const orig = findById(DB.origins, ctx.origin);
   return orig?.habitability_preference || "";
 }
 
@@ -1565,16 +1551,26 @@ function getValidHabOptions(ctx = STATE) {
 
 // 详情与选择按钮并列。打开详情不会选择条目，筛选或重绘时按条目保留展开状态。
 const expandedChoices = new Set();
-function choiceDetails(group, item, check, mods = item.modifiers) {
-  const key = escapeHtml(group + ":" + item.id);
+// 数据中的固定说明只格式化一次，条件修正、冲突原因和展开状态每次重新计算。
+const choiceDescriptions = new WeakMap();
+function choiceDescription(item, mods) {
+  const fixed = mods === item.modifiers;
+  if (fixed && choiceDescriptions.has(item)) return choiceDescriptions.get(item);
   const values = Object.entries(mods || {})
     .filter(([, value]) => typeof value === "number")
     .map(([name, value]) => modLabel(name) + " " + formatModifierValue(name, value));
   const lines = [...new Set([item.effect_desc, item.desc, values.join(" · ")].filter(Boolean))];
+  const html = lines.map(line => `<p>${escapeHtml(line)}</p>`).join("");
+  if (fixed) choiceDescriptions.set(item, html);
+  return html;
+}
+
+function choiceDetails(group, item, check, mods = item.modifiers) {
+  const key = escapeHtml(group + ":" + item.id);
   const reasons = check?.reasons?.join("；");
   return `<details class="choice-details" data-choice-key="${key}" ${expandedChoices.has(group + ":" + item.id) ? "open" : ""}>
     <summary aria-label="${escapeHtml(item.name)}详情">详情</summary>
-    <div>${lines.map(line => `<p>${escapeHtml(line)}</p>`).join("")}
+    <div>${choiceDescription(item, mods)}
       ${reasons ? `<p class="choice-err">${escapeHtml(reasons)}</p>` : ""}
       <code>${escapeHtml(item.id)}</code>
     </div>
@@ -1662,46 +1658,51 @@ function renderSpeciesAndTraits() {
       pills.push(`<span class="innate-pill">固有 · ${escapeHtml(lookupName("trait", sc.base_trait))}</span>`);
     }
     for (const fid of budget.forced) {
-      const fObj = DB.species_traits.find((x) => x.id === fid);
+      const fObj = findById(DB.species_traits, fid);
       pills.push(`<span class="innate-pill">附带 · ${escapeHtml(fObj?.name || fid)}（${fObj?.cost ?? 0}点）</span>`);
     }
     innateBar.innerHTML = pills.join("");
   }
 
   // 特质列表筛选与渲染
-  const q = ($("#traitSearch")?.value || "").trim().toLowerCase();
-  const listEl = $("#traitList");
-  if (!listEl) return;
+  renderTraitList(STATE, budget, $("#traitSearch"), $("#traitList"));
+}
 
-  const cards = DB.species_traits
-    .filter((tr) => !tr.is_habitability && !tr.is_innate)
-    .filter((tr) => !tr.hidden && tr.selectable !== false)
-    .filter((tr) => STATE.showAdvTraits || tr.is_initial || STATE.traits.includes(tr.id) || budget.forced.includes(tr.id))
-    .map((tr) => {
-      const selected = STATE.traits.includes(tr.id);
-      const isForced = budget.forced.includes(tr.id);
-      const chk = checkTraitValidity(tr, STATE);
-      const costInfo = getTraitCost(tr, STATE);
-      return { tr, selected, isForced, chk, cost: costInfo.cost, costNotes: costInfo.notes };
-    })
-    .filter(({ tr, selected, isForced, chk, cost }) => {
-      if (STATE.traitFilter === "pos" && cost <= 0) return false;
-      if (STATE.traitFilter === "neg" && cost >= 0) return false;
-      if (STATE.traitFilter === "zero" && cost !== 0) return false;
-      if (q) {
-        const modTxt = Object.keys(tr.modifiers || {}).map((k) => modLabel(k)).join(" ");
-        const hay = `${tr.name} ${tr.id} ${tr.desc || ""} ${tr.effect_desc || ""} ${modTxt}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      if (STATE.onlyValidTraits && !chk.ok && !selected && !isForced) return false;
-      return true;
-    })
-    .sort(
-      (a, b) =>
-        Number(b.selected || b.isForced) - Number(a.selected || a.isForced) ||
-        Number(b.chk.ok) - Number(a.chk.ok) ||
-        b.cost - a.cost
-    );
+const traitSearchTexts = new WeakMap();
+function matchTrait(tr, query) {
+  if (!query) return true;
+  if (!traitSearchTexts.has(tr)) {
+    const mods = Object.keys(tr.modifiers || {}).map(modLabel);
+    traitSearchTexts.set(tr, [tr.name, tr.id, tr.desc, tr.effect_desc, ...mods].join(" ").toLowerCase());
+  }
+  return traitSearchTexts.get(tr).includes(query);
+}
+
+function renderTraitList(ctx, budget, search, listEl) {
+  if (!listEl) return;
+  const group = ctx._isSecondary ? "trait2" : "trait";
+  const q = (search?.value || "").trim().toLowerCase();
+  const facts = traitContext(ctx);
+  const cards = [];
+  for (const tr of DB.species_traits) {
+    if (tr.is_habitability || tr.is_innate || tr.hidden || tr.selectable === false) continue;
+    const selected = ctx.traits.includes(tr.id);
+    const isForced = budget.forced.includes(tr.id);
+    if (!ctx.showAdvTraits && !tr.is_initial && !selected && !isForced) continue;
+    if (!matchTrait(tr, q)) continue;
+    const { cost, notes } = getTraitCost(tr, ctx, facts.helpers);
+    if (ctx.traitFilter === "pos" && cost <= 0) continue;
+    if (ctx.traitFilter === "neg" && cost >= 0) continue;
+    if (ctx.traitFilter === "zero" && cost !== 0) continue;
+    const chk = checkTraitValidity(tr, ctx, facts);
+    if (ctx.onlyValidTraits && !chk.ok && !selected && !isForced) continue;
+    cards.push({ tr, selected, isForced, chk, cost, costNotes: notes });
+  }
+  cards.sort((a, b) =>
+    Number(b.selected || b.isForced) - Number(a.selected || a.isForced) ||
+    Number(b.chk.ok) - Number(a.chk.ok) ||
+    b.cost - a.cost
+  );
 
   listEl.innerHTML = cards
     .map(({ tr, selected, isForced, chk, cost, costNotes }) => {
@@ -1715,7 +1716,7 @@ function renderSpeciesAndTraits() {
       const noteText = costNotes.length ? ` · ${costNotes.join(" / ")}` : "";
       return `
       <div class="choice-entry">
-      <button type="button" class="choice-card ${selected || isForced ? "selected" : ""} ${chk.ok ? "" : "invalid"}" data-trait="${tr.id}" ${isForced ? "disabled" : ""}>
+      <button type="button" class="choice-card ${selected || isForced ? "selected" : ""} ${chk.ok ? "" : "invalid"}" data-${group}="${tr.id}" ${isForced ? "disabled" : ""}>
         <span class="choice-title">
           <span>${escapeHtml(tr.name)}${isForced ? "（附带）" : ""}</span>
           <span class="cost-dot ${costCls}">${costText}</span>
@@ -1723,7 +1724,7 @@ function renderSpeciesAndTraits() {
         <span class="choice-sub">${escapeHtml(subText + noteText)}</span>
         ${!chk.ok ? `<span class="choice-err">${escapeHtml(chk.reasons[0])}</span>` : ""}
       </button>
-      ${choiceDetails("trait", tr, chk)}
+      ${choiceDetails(group, tr, chk)}
       </div>`;
     })
     .join("");
@@ -1772,7 +1773,7 @@ function renderSecondarySpecies() {
   const pseudoCtx = getSecondaryPseudoCtx();
   let secConflicts = 0;
   for (const tid of STATE.secondary.traits) {
-    const tr = DB.species_traits.find((x) => x.id === tid);
+    const tr = findById(DB.species_traits, tid);
     if (tr && !checkTraitValidity(tr, pseudoCtx).ok) secConflicts += 1;
   }
   const hasIssue = budget.remainingPoints < 0 || budget.usedPicks > budget.maxPicks || secConflicts > 0;
@@ -1831,64 +1832,13 @@ function renderSecondarySpecies() {
     const pills = [];
     if (sc?.base_trait) pills.push(`<span class="innate-pill">固有 · ${escapeHtml(lookupName("trait", sc.base_trait))}</span>`);
     for (const fid of budget.forced) {
-      const fObj = DB.species_traits.find((x) => x.id === fid);
+      const fObj = findById(DB.species_traits, fid);
       pills.push(`<span class="innate-pill">附带 · ${escapeHtml(fObj?.name || fid)}（${fObj?.cost ?? 0}点）</span>`);
     }
     innateBar.innerHTML = pills.join("");
   }
 
-  const q = ($("#secondaryTraitSearch")?.value || "").trim().toLowerCase();
-  const listEl = $("#secondaryTraitList");
-  if (!listEl) return;
-  const cards = DB.species_traits
-    .filter((tr) => !tr.is_habitability && !tr.is_innate)
-    .filter((tr) => !tr.hidden && tr.selectable !== false)
-    .filter((tr) => STATE.showAdvTraits || tr.is_initial || STATE.secondary.traits.includes(tr.id) || budget.forced.includes(tr.id))
-    .map((tr) => {
-      const selected = STATE.secondary.traits.includes(tr.id);
-      const isForced = budget.forced.includes(tr.id);
-      const chk = checkTraitValidity(tr, pseudoCtx);
-      const costInfo = getTraitCost(tr, pseudoCtx);
-      return { tr, selected, isForced, chk, cost: costInfo.cost, costNotes: costInfo.notes };
-    })
-    .filter(({ tr, selected, isForced, chk, cost }) => {
-      // 与主物种一致应用 正面/负面/0费 筛选（此前副物种列表不响应筛选按钮）
-      if (STATE.traitFilter === "pos" && cost <= 0) return false;
-      if (STATE.traitFilter === "neg" && cost >= 0) return false;
-      if (STATE.traitFilter === "zero" && cost !== 0) return false;
-      if (STATE.onlyValidTraits && !chk.ok && !selected && !isForced) return false;
-      if (q) {
-        const hay = `${tr.name} ${tr.id} ${tr.desc || ""} ${tr.effect_desc || ""}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    })
-    .sort(
-      (a, b) =>
-        Number(b.selected || b.isForced) - Number(a.selected || a.isForced) ||
-        Number(b.chk.ok) - Number(a.chk.ok) ||
-        b.cost - a.cost
-    );
-
-  listEl.innerHTML = cards
-    .map(({ tr, selected, isForced, chk, cost, costNotes }) => {
-      const costCls = cost > 0 ? "trait-pos" : cost < 0 ? "trait-neg" : "trait-zero";
-      const costText = cost > 0 ? `${cost}费` : cost < 0 ? `+${Math.abs(cost)}点` : "0费";
-      const noteText = costNotes.length ? ` · ${costNotes.join(" / ")}` : "";
-      return `
-      <div class="choice-entry">
-      <button type="button" class="choice-card ${selected || isForced ? "selected" : ""} ${chk.ok ? "" : "invalid"}" data-trait2="${tr.id}" ${isForced ? "disabled" : ""}>
-        <span class="choice-title">
-          <span>${escapeHtml(tr.name)}${isForced ? "（附带）" : ""}</span>
-          <span class="cost-dot ${costCls}">${costText}</span>
-        </span>
-        <span class="choice-sub">${escapeHtml(tr.effect_desc || tr.desc || tr.id)}${escapeHtml(noteText)}</span>
-        ${!chk.ok ? `<span class="choice-err">${escapeHtml(chk.reasons[0])}</span>` : ""}
-      </button>
-      ${choiceDetails("trait2", tr, chk)}
-      </div>`;
-    })
-    .join("");
+  renderTraitList(pseudoCtx, budget, $("#secondaryTraitSearch"), $("#secondaryTraitList"));
 }
 
 function checkCitizenshipValidity(citId, ctx = STATE) {
@@ -1941,7 +1891,7 @@ function renderRulerAndRights() {
 function collectSpeciesMods(traitIds) {
   const mods = {};
   for (const tid of traitIds) {
-    const tr = DB.species_traits.find((x) => x.id === tid);
+    const tr = findById(DB.species_traits, tid);
     if (!tr || tr.is_habitability) continue;
     for (const [k, v] of Object.entries(tr.modifiers || {})) {
       if (typeof v === "number") mods[k] = (mods[k] || 0) + v;
@@ -1992,7 +1942,7 @@ function renderSpeciesEconomy(founderPreview = null) {
   const growth = growthKeys.reduce((acc, k) => acc + (growthSource[k] || 0), 0);
   const pc = getCurrentPlanetClass();
   // 宜居偏好特质本身属于可宜居特质，collectSpeciesMods 会跳过它，这里单独读取
-  const habTrait = DB.species_traits.find((x) => x.id === STATE.habitability);
+  const habTrait = findById(DB.species_traits, STATE.habitability);
   const habit = pc ? habTrait?.modifiers?.[`${pc}_habitability`] || 0 : 0;
   const tolerance = primaryMods.pop_environment_tolerance || 0;
   const allHabOpts = [...HAB_OPTIONS_BIO, ...HAB_OPTIONS_MACHINE, ...Object.values(ORIGIN_PREF_LABELS).map((label, i) => ({ label, pc: Object.keys(ORIGIN_PREF_LABELS)[i] }))];
@@ -2603,7 +2553,7 @@ const SD_BIO_ARMOR_5_FALLBACK = {
 };
 
 function getCompVariantBySize(compId, size) {
-  const c = (DB.component_sets || []).find((x) => x.id === compId);
+  const c = findById(DB.component_sets, compId);
   if (!c) return null;
   const vs = c.variants || [];
   const v = vs.find((x) => String(x.size || "").toLowerCase() === size) || vs[0] || null;
@@ -3622,7 +3572,7 @@ function renderStrengthDiagnosis(totalMods, warnings) {
 
 function getUsedEthicPoints() {
   return STATE.ethics.reduce((acc, eid) => {
-    const e = DB.ethics.find((x) => x.id === eid);
+    const e = findById(DB.ethics, eid);
     return acc + (e ? e.cost : 0);
   }, 0);
 }
@@ -3813,7 +3763,7 @@ function renderStepBlocks(step) {
     return;
   }
   if (step === "core") {
-    const authObj = DB.authorities.find((a) => a.id === STATE.authority);
+    const authObj = findById(DB.authorities, STATE.authority);
     $("#selectedAuthBadge").textContent = authObj ? authObj.name : "未选择";
 
     // 1) 政体
@@ -3897,9 +3847,10 @@ function renderOriginList() {
   const filteredOrigins = DB.origins.filter(
     (o) => !oQuery || o.name.toLowerCase().includes(oQuery) || o.id.toLowerCase().includes(oQuery)
   );
+  const helpers = buildEvalHelpers(STATE);
   $("#originList").innerHTML = filteredOrigins
     .map((o) => {
-      const chk = checkItemValidity(o, STATE);
+      const chk = checkItemValidity(o, STATE, helpers);
       return `
       <div class="choice-entry">
       <button type="button" class="choice-card ${o.id === STATE.origin ? "selected" : ""} ${chk.ok ? "" : "invalid"}" data-origin="${o.id}">
@@ -3922,18 +3873,18 @@ function renderCivicList() {
   const subCivic = $("#subtabCivicCount");
   if (subCivic) subCivic.textContent = `${STATE.civics.length}/${maxCivics}`;
 
+  const helpers = buildEvalHelpers(STATE);
   const civicCards = DB.civics
+    .filter(c => !cQuery || c.name.toLowerCase().includes(cQuery) || c.id.toLowerCase().includes(cQuery))
     .map((c) => {
       const selected = STATE.civics.includes(c.id);
-      const ctxWithoutSelf = { ...STATE, civics: STATE.civics.filter((x) => x !== c.id) };
-      const chk = checkItemValidity(c, ctxWithoutSelf);
+      // 仅已选理念需要排除自身。其余条目共享本轮渲染的只读求值上下文。
+      const chk = selected
+        ? checkItemValidity(c, { ...STATE, civics: STATE.civics.filter(id => id !== c.id) })
+        : checkItemValidity(c, STATE, helpers);
       return { c, selected, chk };
     })
-    .filter(({ c, selected, chk }) => {
-      if (cQuery && !c.name.toLowerCase().includes(cQuery) && !c.id.toLowerCase().includes(cQuery)) return false;
-      if (STATE.onlyValidCivics && !chk.ok && !selected) return false;
-      return true;
-    })
+    .filter(({ selected, chk }) => !STATE.onlyValidCivics || chk.ok || selected)
     .sort((a, b) => Number(b.selected) - Number(a.selected) || Number(b.chk.ok) - Number(a.chk.ok));
 
   $("#civicList").innerHTML = civicCards
@@ -4209,7 +4160,7 @@ function renderSelectedTenetDetails() {
   }
   el.innerHTML = STATE.tenets
     .map((tid) => {
-      const tn = DB.tenets.find((x) => x.id === tid);
+      const tn = findById(DB.tenets, tid);
       if (!tn) return "";
       const eff = getTenetEffective(tn, STATE.tenetTier, STATE);
       const modRows = Object.entries(eff.mods)
@@ -4322,7 +4273,7 @@ function renderTraditions() {
   const expanded = new Set(Array.from(detailBox.querySelectorAll("details[open]"), el => el.dataset.tradId));
   detailBox.innerHTML = STATE.traditions
     .map((tid) => {
-      const tr = DB.traditions.find((x) => x.id === tid);
+      const tr = findById(DB.traditions, tid);
       if (!tr) return "";
       const parts = [
         tr.adopt ? { tag: "采纳", item: tr.adopt } : null,
@@ -4370,7 +4321,7 @@ function renderAscensionPerks() {
     for (let i = 0; i < maxPerks; i++) {
       const pid = STATE.ascensionPerks[i];
       if (pid) {
-        const ap = DB.ascension_perks.find((x) => x.id === pid);
+        const ap = findById(DB.ascension_perks, pid);
         const chk = ap ? checkPerkValidity(ap, STATE, i) : { ok: true, reasons: [] };
         slotCells.push(
           `<button type="button" class="perk-slot filled ${chk.ok ? "" : "invalid"}" data-remove-perk="${pid}" title="${escapeHtml(chk.ok ? "点击移除" : chk.reasons.join("；"))}">
@@ -4453,7 +4404,7 @@ function renderSelectedChips() {
     chips.push(`<span class="sel-chip"><span class="chip-tag">舰船</span>生物舰船</span>`);
   }
   for (const tid of STATE.traits) {
-    const tr = DB.species_traits.find((x) => x.id === tid);
+    const tr = findById(DB.species_traits, tid);
     if (tr) chips.push(`<span class="sel-chip"><span class="chip-tag">特质</span>${escapeHtml(tr.name)}</span>`);
   }
   const secondaryRule = getSecondaryRule();
@@ -4461,7 +4412,7 @@ function renderSelectedChips() {
     const sc2 = getSecondaryClassObj();
     chips.push(`<span class="sel-chip"><span class="chip-tag">副物种</span>${escapeHtml(secondaryRule.label)} · ${escapeHtml(sc2?.name || STATE.secondary.classId)}</span>`);
     for (const tid of STATE.secondary.traits) {
-      const tr = DB.species_traits.find((x) => x.id === tid);
+      const tr = findById(DB.species_traits, tid);
       if (tr) chips.push(`<span class="sel-chip"><span class="chip-tag">副特质</span>${escapeHtml(tr.name)}</span>`);
     }
   }
@@ -4475,20 +4426,20 @@ function renderSelectedChips() {
   const weapon = getCurrentWeapon();
   if (hull) chips.push(`<span class="sel-chip"><span class="chip-tag">舰体</span>${escapeHtml(hull.name)}</span>`);
   if (weapon) chips.push(`<span class="sel-chip"><span class="chip-tag">武器</span>${escapeHtml(weapon.name)}</span>`);
-  const authObj = DB.authorities.find((a) => a.id === STATE.authority);
+  const authObj = findById(DB.authorities, STATE.authority);
   if (authObj) chips.push(`<span class="sel-chip"><span class="chip-tag">政体</span>${escapeHtml(authObj.name)}</span>`);
   for (const eid of STATE.ethics) {
-    const e = DB.ethics.find((x) => x.id === eid);
+    const e = findById(DB.ethics, eid);
     if (e) chips.push(`<span class="sel-chip"><span class="chip-tag">思潮</span>${escapeHtml(e.name)}</span>`);
   }
-  const originObj = DB.origins.find((o) => o.id === STATE.origin);
+  const originObj = findById(DB.origins, STATE.origin);
   if (originObj) chips.push(`<span class="sel-chip"><span class="chip-tag">起源</span>${escapeHtml(originObj.name)}</span>`);
   for (const cid of STATE.civics) {
-    const c = DB.civics.find((x) => x.id === cid);
+    const c = findById(DB.civics, cid);
     if (c) chips.push(`<span class="sel-chip"><span class="chip-tag">理念</span>${escapeHtml(c.name)}</span>`);
   }
   for (const tid of STATE.tenets) {
-    const tn = DB.tenets.find((x) => x.id === tid);
+    const tn = findById(DB.tenets, tid);
     if (tn) chips.push(`<span class="sel-chip"><span class="chip-tag">信条 T${STATE.tenetTier}</span>${escapeHtml(tn.name)}</span>`);
   }
   for (const [catId, optId] of Object.entries(STATE.policies || {})) {
@@ -4506,11 +4457,11 @@ function renderSelectedChips() {
     if (it) chips.push(`<span class="sel-chip"><span class="chip-tag">${escapeHtml(it.kind)}</span>${escapeHtml(it.name)}</span>`);
   }
   for (const tid of STATE.traditions) {
-    const tr = DB.traditions.find((x) => x.id === tid);
+    const tr = findById(DB.traditions, tid);
     if (tr) chips.push(`<span class="sel-chip"><span class="chip-tag">传统</span>${escapeHtml(tr.name)}</span>`);
   }
   STATE.ascensionPerks.forEach((pid, idx) => {
-    const ap = DB.ascension_perks.find((x) => x.id === pid);
+    const ap = findById(DB.ascension_perks, pid);
     if (ap) chips.push(`<span class="sel-chip"><span class="chip-tag">飞升#${idx + 1}</span>${escapeHtml(ap.name)}</span>`);
   });
   $("#toggleChips").hidden = chips.length <= 4;
@@ -4593,7 +4544,7 @@ function renderSummary(maxCivics, usedPoints) {
     warnings.push(`种族特质槽位超出上限（${traitBudget.usedPicks} / ${traitBudget.maxPicks}）。`);
   }
   for (const tid of STATE.traits) {
-    const tr = DB.species_traits.find((x) => x.id === tid);
+    const tr = findById(DB.species_traits, tid);
     if (!tr) continue;
     const chk = checkTraitValidity(tr, STATE);
     if (!chk.ok) warnings.push(`特质【${tr.name}】：${chk.reasons.join("；")}`);
@@ -4622,7 +4573,7 @@ function renderSummary(maxCivics, usedPoints) {
     if (budget2.usedPicks > budget2.maxPicks) warnings.push(`副物种特质槽位超出上限（${budget2.usedPicks} / ${budget2.maxPicks}）。`);
     const pseudo2 = getSecondaryPseudoCtx();
     for (const tid of STATE.secondary.traits) {
-      const tr = DB.species_traits.find((x) => x.id === tid);
+      const tr = findById(DB.species_traits, tid);
       if (!tr) continue;
       const chk = checkTraitValidity(tr, pseudo2);
       if (!chk.ok) warnings.push(`副物种特质【${tr.name}】：${chk.reasons.join("；")}`);
@@ -4639,20 +4590,20 @@ function renderSummary(maxCivics, usedPoints) {
     }
   };
 
-  const authObj = DB.authorities.find((a) => a.id === STATE.authority);
+  const authObj = findById(DB.authorities, STATE.authority);
   if (authObj) {
     const aChk = checkItemValidity(authObj, STATE);
     if (!aChk.ok) warnings.push(`政体【${authObj.name}】：${aChk.reasons.join("；")}`);
     addUnknowns(authObj.name, aChk);
   }
-  const originObj = DB.origins.find((o) => o.id === STATE.origin);
+  const originObj = findById(DB.origins, STATE.origin);
   if (originObj) {
     const oChk = checkItemValidity(originObj, STATE);
     if (!oChk.ok) warnings.push(`起源【${originObj.name}】：${oChk.reasons.join("；")}`);
     addUnknowns(originObj.name, oChk);
   }
   for (const cid of STATE.civics) {
-    const c = DB.civics.find((x) => x.id === cid);
+    const c = findById(DB.civics, cid);
     if (!c) continue;
     const ctxWithoutSelf = { ...STATE, civics: STATE.civics.filter((x) => x !== cid) };
     const chk = checkItemValidity(c, ctxWithoutSelf);
@@ -4660,7 +4611,7 @@ function renderSummary(maxCivics, usedPoints) {
     addUnknowns(c.name, chk);
   }
   for (const tid of STATE.tenets) {
-    const tn = DB.tenets.find((x) => x.id === tid);
+    const tn = findById(DB.tenets, tid);
     if (!tn) continue;
     const chk = checkTenetValidity(tn, STATE);
     if (!chk.ok) warnings.push(`信条【${tn.name}】：${chk.reasons.join("；")}`);
@@ -4685,7 +4636,7 @@ function renderSummary(maxCivics, usedPoints) {
     addUnknowns(`决议【${res.name}】`, chk);
   }
   for (const tid of STATE.traditions) {
-    const tr = DB.traditions.find((x) => x.id === tid);
+    const tr = findById(DB.traditions, tid);
     if (!tr) continue;
     const ctxWithoutSelf = { ...STATE, traditions: STATE.traditions.filter((x) => x !== tid) };
     const chk = checkTraditionValidity(tr, ctxWithoutSelf);
@@ -4693,7 +4644,7 @@ function renderSummary(maxCivics, usedPoints) {
     addUnknowns(tr.name, chk);
   }
   STATE.ascensionPerks.forEach((pid, idx) => {
-    const ap = DB.ascension_perks.find((x) => x.id === pid);
+    const ap = findById(DB.ascension_perks, pid);
     if (!ap) return;
     const chk = checkPerkValidity(ap, STATE, idx);
     if (!chk.ok) warnings.push(`飞升 #${idx + 1}【${ap.name}】：${chk.reasons.join("；")}`);
@@ -4726,7 +4677,7 @@ function renderSummary(maxCivics, usedPoints) {
 
   if (authObj) addMods(authObj.modifiers);
   for (const eid of STATE.ethics) {
-    const e = DB.ethics.find((x) => x.id === eid);
+    const e = findById(DB.ethics, eid);
     if (e) addMods(e.modifiers);
   }
   if (originObj) addMods(originObj.modifiers);
@@ -4768,7 +4719,7 @@ function renderSummary(maxCivics, usedPoints) {
   }
 
   for (const cid of STATE.civics) {
-    const c = DB.civics.find((x) => x.id === cid);
+    const c = findById(DB.civics, cid);
     if (!c) continue;
     addMods(c.modifiers);
     if (c.effect_desc) {
@@ -4788,7 +4739,7 @@ function renderSummary(maxCivics, usedPoints) {
 
   // 合并已选信条当前档位的国家全局修正（殖民地/星系/人口群作用域仅展示，不并入）
   for (const tid of STATE.tenets) {
-    const tn = DB.tenets.find((x) => x.id === tid);
+    const tn = findById(DB.tenets, tid);
     if (!tn) continue;
     const eff = getTenetEffective(tn, STATE.tenetTier, STATE);
     addMods(eff.mods);
@@ -4839,7 +4790,7 @@ function renderSummary(maxCivics, usedPoints) {
 
   // 合并已选传统树修正与特殊完成效果
   for (const tid of STATE.traditions) {
-    const tr = DB.traditions.find((x) => x.id === tid);
+    const tr = findById(DB.traditions, tid);
     if (!tr) continue;
     addMods(getTraditionEffectiveMods(tr));
     if (tr.finish?.effect_desc) {
@@ -4849,7 +4800,7 @@ function renderSummary(maxCivics, usedPoints) {
 
   // 合并已选飞升修正与特殊效果
   STATE.ascensionPerks.forEach((pid, idx) => {
-    const ap = DB.ascension_perks.find((x) => x.id === pid);
+    const ap = findById(DB.ascension_perks, pid);
     if (!ap) return;
     addMods(ap.modifiers);
     if (ap.effect_desc) {
@@ -4972,8 +4923,184 @@ function renderCodexCats() {
   filterCodexCategories();
 }
 
+function codexCardHtml(it, cat, opened) {
+  let mods = it.modifiers || it.modifier || it.modifiers_per_level || it.planet_modifiers || it.produces || {};
+  const extraMeta = [];
+  if (cat === "policies") {
+    extraMeta.push(it.category_name || it.category_id || "政策");
+    if (Object.keys(it.policy_flags || []).length) extraMeta.push("带政策旗标");
+  }
+  if (cat === "resolutions") {
+    if (Object.keys(it.triggered_modifiers || {}).length) extraMeta.push("条件修正");
+    if (it.target) extraMeta.push(it.target);
+  }
+  if (cat === "zones") {
+    mods = { ...(it.planet_modifiers || {}), ...(it.triggered_planet_modifiers || {}) };
+    if (it.max_buildings) extraMeta.push(`建筑位 +${it.max_buildings}`);
+  }
+  if (cat === "buildings") {
+    mods = { ...(it.country_modifiers || {}), ...(it.planet_modifiers || {}), ...(it.modifiers || {}) };
+  }
+  if (cat === "megastructures") {
+    mods = { ...(it.country_modifiers || {}), ...(it.modifiers || {}), ...(it.planet_modifiers || {}) };
+    if ((it.prerequisites || []).length) extraMeta.push(`前置 ${it.prerequisites.length} 项`);
+  }
+  if (cat === "starbase_buildings" || cat === "starbase_modules") {
+    mods = {
+      ...(it.country_modifiers || {}),
+      ...(it.station_modifiers || {}),
+      ...(it.ship_modifiers || {}),
+      ...(it.orbit_modifiers || {}),
+      ...(it.planet_modifiers || {}),
+      ...(it.system_modifiers || {}),
+    };
+  }
+  let conversion = "";
+  if (cat === "districts") {
+    const targets = Array.isArray(it.convert_to) ? it.convert_to : [];
+    const names = targets.map(id => findById(DB.districts, id)?.name).filter(Boolean);
+    if (names.length) conversion = "可转换为：" + names.join("、");
+    mods = { ...(it.planet_modifiers || {}), ...(it.triggered_planet_modifiers || {}) };
+  }
+  if (cat === "relics") {
+    mods = it.triggered_country_modifiers || {};
+  }
+  if (cat === "federation_perks") {
+    mods = it.members_modifier || it.modifiers || {};
+    if (Object.keys(it.members_modifier || {}).length) extraMeta.push("成员增益");
+  }
+  if (cat === "traditions") {
+    mods = it.total_modifiers || it.modifiers || {};
+  }
+  if (cat === "menace_perks" && it.effect_desc) {
+    extraMeta.push("特殊效果");
+  }
+  if (cat === "strategic_resources") {
+    extraMeta.push(it.category_name || it.category || "");
+    if (it.tradable) extraMeta.push(`市场价 ${it.market_price}`);
+  }
+  if (cat === "pop_jobs") {
+    extraMeta.push(it.category || "岗位");
+    if (Object.keys(it.upkeep || {}).length) {
+      const up = Object.entries(it.upkeep).map(([k, v]) => `${modLabel(k)} ${v}`).join("，");
+      extraMeta.push(`维护 ${up}`);
+    }
+  }
+  if (cat === "planet_classes") {
+    extraMeta.push(it.colonizable ? "可殖民" : "不可殖民");
+    if (it.district_set_name) extraMeta.push(it.district_set_name);
+  }
+  if (cat === "star_classes") {
+    if (it.class) extraMeta.push(`光谱 ${it.class}`);
+    if (it.num_planets != null) {
+      const np = typeof it.num_planets === "object"
+        ? (it.num_planets.min === it.num_planets.max ? `${it.num_planets.min}` : `${it.num_planets.min}-${it.num_planets.max}`)
+        : String(it.num_planets);
+      extraMeta.push(`行星 ${np}`);
+    }
+  }
+  if (cat === "deposits") {
+    if (Object.keys(it.produces || {}).length) {
+      const pr = Object.entries(it.produces).map(([k, v]) => `${modLabel(k)} ${v}`).join("，");
+      extraMeta.push(`产出 ${pr}`);
+    }
+  }
+  if (cat === "federation_laws" && it.cohesion_growth) extraMeta.push(`凝聚力增长 ${it.cohesion_growth}`);
+  if (cat === "section_templates") {
+    if (it.ship_size) extraMeta.push(it.ship_size);
+    if ((it.component_slots || []).length) extraMeta.push(`槽位 ${it.component_slots.join("/")}`);
+  }
+  if (cat === "opinion_modifiers") {
+    extraMeta.push(`好感 ${it.opinion > 0 ? "+" : ""}${it.opinion}`);
+  }
+  if (cat === "armies") {
+    extraMeta.push(`伤害 ${it.damage} · 生命 ${it.health} · 士气 ${it.morale}`);
+  }
+  if (cat === "espionage_operations") {
+    if (it.spy_power_cost) extraMeta.push(`间谍力 ${it.spy_power_cost}`);
+    if (it.stage) extraMeta.push(`阶段 ${it.stage}`);
+  }
+  if (cat === "situations" && it.monthly_progress) extraMeta.push(`月进度 ${it.monthly_progress}`);
+  if (cat === "agreement_terms" && it.term_type) extraMeta.push(it.term_type);
+  if (cat === "ship_sizes") {
+    if (it.class) extraMeta.push(it.class);
+    if (it.base_buildtime) extraMeta.push(`建造 ${it.base_buildtime}`);
+  }
+  if (cat === "specimens" && Object.keys(it.modifiers || {}).length) extraMeta.push(`${Object.keys(it.modifiers).length} 项修正`);
+  if (cat === "anomalies" && it.level) extraMeta.push(`等级 ${it.level}`);
+  if (cat === "crisis_levels" && it.required_crisis_currency) extraMeta.push(`需要 ${it.required_crisis_currency}`);
+  if (cat === "federation_perks" && Object.keys(it.members_modifier || {}).length) extraMeta.push("成员增益");
+  if (cat === "resolution_categories" && it.group) extraMeta.push(it.group);
+  if (cat === "archaeological_site_types" && it.level) extraMeta.push(`等级 ${it.level}`);
+  if (cat === "specialist_subject_perks") {
+    if (it.main_perk) extraMeta.push("主要特长");
+    if (Object.keys(it.modifiers || {}).length) extraMeta.push(`${Object.keys(it.modifiers).length} 项修正`);
+  }
+  if (cat === "agreement_presets" && (it.overlord_weight != null || it.subject_weight != null)) {
+    extraMeta.push(`宗主权重 ${it.overlord_weight ?? "—"} / 属国权重 ${it.subject_weight ?? "—"}`);
+  }
+  if (cat === "astral_actions") {
+    if (it.cooldown) extraMeta.push(`冷却 ${it.cooldown}`);
+    if (it.unlock_threshold) extraMeta.push(`解锁阈值 ${it.unlock_threshold}`);
+  }
+  if (cat === "tradition_categories" && (it.traditions || []).length) extraMeta.push(`${it.traditions.length} 项传统`);
+  if (cat === "federation_law_categories" && (it.laws || []).length) extraMeta.push(`${it.laws.length} 项法律`);
+  if (cat === "intel_categories" && it.intel_level) extraMeta.push(`情报等级 ${it.intel_level}`);
+  if (cat === "agreement_term_values" && it.term) extraMeta.push(it.term);
+  if (cat === "tenets") {
+    const topCountry = (it.tiers?.[2]?.country || []).filter((b) => !b.potential && !b.dynamicMult);
+    mods = Object.assign({}, ...topCountry.map((b) => b.modifiers || {}));
+    for (const [k, v] of Object.entries(mods)) {
+      if (k.startsWith("tenet_") || typeof v !== "number") delete mods[k];
+    }
+    extraMeta.push((it.ethics || []).map((e) => lookupName("ethics", e)).join("/") || "通用");
+    if (it.tiers?.length) extraMeta.push("3档满级");
+  }
+  if (typeof mods.multiplier === "string") extraMeta.push("动态倍率");
+  const modRows = Object.entries(mods)
+    .filter(([k, v]) => k !== "multiplier" && typeof v === "number")
+    .map(([k, v]) => `<div class="mod-row"><span>${escapeHtml(modLabel(k))}</span><span class="mod-val ${isGoodModifier(k, v) ? "pos" : "neg"}">${escapeHtml(formatModifierValue(k, v))}</span></div>`);
+  const modsKey = "mods:" + it.id;
+  const extraMods = modRows.length > 3
+    ? `<details class="codex-mods" data-entry="${escapeHtml(modsKey)}" ${opened.has(modsKey) ? "open" : ""}>
+        <summary>其余 ${modRows.length - 3} 项修正</summary>
+        <div class="mod-list">${modRows.slice(3).join("")}</div>
+      </details>` : "";
+  if (it.tier !== undefined && cat === "technologies") {
+    extraMeta.push(it.cost != null ? `T${it.tier} · 花费 ${it.cost}` : `T${it.tier} · 特殊解锁`);
+  }
+  if (cat === "ships") {
+    extraMeta.push(it.family, WEAPON_SIZE_LABELS[it.size] || it.size || "未知槽位");
+    if (it.damageMax) extraMeta.push(`伤害 ${it.damageMin}-${it.damageMax}`);
+  }
+  if (it.area) extraMeta.push(it.area);
+  if (it.is_rare) extraMeta.push("稀有");
+  if (it.is_dangerous) extraMeta.push("危险");
+  return `
+  <article class="codex-card">
+    <div class="codex-card-head">
+      <div>
+        <h3 class="codex-title">${escapeHtml(it.name)}</h3>
+        <div class="codex-id">${escapeHtml(it.id)}</div>
+      </div>
+      ${extraMeta.length ? `<span class="badge">${escapeHtml(extraMeta.join(" · "))}</span>` : ""}
+    </div>
+    ${conversion ? `<p class="codex-desc">${escapeHtml(conversion)}</p>` : ""}
+    ${it.effect_desc ? `<div class="effect-box">${escapeHtml(it.effect_desc)}</div>` : ""}
+    ${modRows.length ? `<div class="mod-list">${modRows.slice(0, 3).join("")}</div>` : ""}
+    ${extraMods}
+    ${it.desc?.length > 180
+      ? `<details class="codex-full" data-entry="${escapeHtml(it.id)}" ${opened.has(it.id) ? "open" : ""}><summary><span class="excerpt">${escapeHtml(it.desc.slice(0, 120))}… </span><span class="more-text">展开全文</span></summary><p class="codex-desc">${escapeHtml(it.desc)}</p></details>`
+      : it.desc ? `<p class="codex-desc">${escapeHtml(it.desc)}</p>` : ""}
+    <div class="codex-source">${escapeHtml(it.source || "")}</div>
+  </article>`;
+}
+
+// 只保留当前分类的检索文本与结果。切换数据源时丢弃旧页，翻页只追加新卡片。
+let codexPage = null;
 function renderCodex() {
   if (!isDataReady(STATE.codexCat)) {
+    codexPage = null;
     if (!$("#codexLoadError").hidden) return;
     const label = CODEX_CATEGORIES.find((c) => c.id === STATE.codexCat)?.label || STATE.codexCat;
     $("#codexCount").textContent = "加载中";
@@ -4981,194 +5108,41 @@ function renderCodex() {
     $("#codexLoadMore").hidden = true;
     return;
   }
-  const list = getCodexDataset(STATE.codexCat);
-  const q = ($("#codexSearch").value || "").trim().toLowerCase();
-  const filtered = list.filter((it) => {
-    if (!q) return true;
-    const hay = `${it.name || ""} ${it.id || ""} ${it.desc || ""} ${it.effect_desc || ""} ${it.category_name || ""}`.toLowerCase();
-    return hay.includes(q);
-  });
-  $("#codexCount").textContent = `${filtered.length} 条`;
+  const cat = STATE.codexCat;
+  const list = getCodexDataset(cat);
+  const query = $("#codexSearch").value.trim().toLowerCase();
+  const grid = $("#codexGrid");
+  const sameList = codexPage?.list === list && codexPage.cat === cat;
+  if (!sameList) codexPage = { cat, list, query: null, rendered: 0 };
+  const page = codexPage;
+  const sameQuery = page.query === query;
+  if (!sameQuery) {
+    if (query && !page.texts) {
+      page.texts = list.map(it =>
+        [it.name, it.id, it.desc, it.effect_desc, it.category_name].join(" ").toLowerCase()
+      );
+    }
+    page.results = query ? list.filter((_, i) => page.texts[i].includes(query)) : list;
+    page.query = query;
+  }
 
-  const opened = new Set(Array.from($("#codexGrid").querySelectorAll("details[open]"), el => el.dataset.entry));
-  const slice = filtered.slice(0, STATE.codexLimit);
-  $("#codexGrid").innerHTML = slice
-    .map((it) => {
-      let mods = it.modifiers || it.modifier || it.modifiers_per_level || it.planet_modifiers || it.produces || {};
-      const extraMeta = [];
-      if (STATE.codexCat === "policies") {
-        extraMeta.push(it.category_name || it.category_id || "政策");
-        if (Object.keys(it.policy_flags || []).length) extraMeta.push("带政策旗标");
-      }
-      if (STATE.codexCat === "resolutions") {
-        if (Object.keys(it.triggered_modifiers || {}).length) extraMeta.push("条件修正");
-        if (it.target) extraMeta.push(it.target);
-      }
-      if (STATE.codexCat === "zones") {
-        mods = { ...(it.planet_modifiers || {}), ...(it.triggered_planet_modifiers || {}) };
-        if (it.max_buildings) extraMeta.push(`建筑位 +${it.max_buildings}`);
-      }
-      if (STATE.codexCat === "buildings") {
-        mods = { ...(it.country_modifiers || {}), ...(it.planet_modifiers || {}), ...(it.modifiers || {}) };
-      }
-      if (STATE.codexCat === "megastructures") {
-        mods = { ...(it.country_modifiers || {}), ...(it.modifiers || {}), ...(it.planet_modifiers || {}) };
-        if ((it.prerequisites || []).length) extraMeta.push(`前置 ${it.prerequisites.length} 项`);
-      }
-      if (STATE.codexCat === "starbase_buildings" || STATE.codexCat === "starbase_modules") {
-        mods = {
-          ...(it.country_modifiers || {}),
-          ...(it.station_modifiers || {}),
-          ...(it.ship_modifiers || {}),
-          ...(it.orbit_modifiers || {}),
-          ...(it.planet_modifiers || {}),
-          ...(it.system_modifiers || {}),
-        };
-      }
-      let conversion = "";
-      if (STATE.codexCat === "districts") {
-        const targets = Array.isArray(it.convert_to) ? it.convert_to : [];
-        const names = targets.map(id => DB.districts.find(d => d.id === id)?.name).filter(Boolean);
-        if (names.length) conversion = "可转换为：" + names.join("、");
-        mods = { ...(it.planet_modifiers || {}), ...(it.triggered_planet_modifiers || {}) };
-      }
-      if (STATE.codexCat === "relics") {
-        mods = it.triggered_country_modifiers || {};
-      }
-      if (STATE.codexCat === "federation_perks") {
-        mods = it.members_modifier || it.modifiers || {};
-        if (Object.keys(it.members_modifier || {}).length) extraMeta.push("成员增益");
-      }
-      if (STATE.codexCat === "traditions") {
-        mods = it.total_modifiers || it.modifiers || {};
-      }
-      if (STATE.codexCat === "menace_perks" && it.effect_desc) {
-        extraMeta.push("特殊效果");
-      }
-      if (STATE.codexCat === "strategic_resources") {
-        extraMeta.push(it.category_name || it.category || "");
-        if (it.tradable) extraMeta.push(`市场价 ${it.market_price}`);
-      }
-      if (STATE.codexCat === "pop_jobs") {
-        extraMeta.push(it.category || "岗位");
-        if (Object.keys(it.upkeep || {}).length) {
-          const up = Object.entries(it.upkeep).map(([k, v]) => `${modLabel(k)} ${v}`).join("，");
-          extraMeta.push(`维护 ${up}`);
-        }
-      }
-      if (STATE.codexCat === "planet_classes") {
-        extraMeta.push(it.colonizable ? "可殖民" : "不可殖民");
-        if (it.district_set_name) extraMeta.push(it.district_set_name);
-      }
-      if (STATE.codexCat === "star_classes") {
-        if (it.class) extraMeta.push(`光谱 ${it.class}`);
-        if (it.num_planets != null) {
-          const np = typeof it.num_planets === "object"
-            ? (it.num_planets.min === it.num_planets.max ? `${it.num_planets.min}` : `${it.num_planets.min}-${it.num_planets.max}`)
-            : String(it.num_planets);
-          extraMeta.push(`行星 ${np}`);
-        }
-      }
-      if (STATE.codexCat === "deposits") {
-        if (Object.keys(it.produces || {}).length) {
-          const pr = Object.entries(it.produces).map(([k, v]) => `${modLabel(k)} ${v}`).join("，");
-          extraMeta.push(`产出 ${pr}`);
-        }
-      }
-      if (STATE.codexCat === "federation_laws" && it.cohesion_growth) extraMeta.push(`凝聚力增长 ${it.cohesion_growth}`);
-      if (STATE.codexCat === "section_templates") {
-        if (it.ship_size) extraMeta.push(it.ship_size);
-        if ((it.component_slots || []).length) extraMeta.push(`槽位 ${it.component_slots.join("/")}`);
-      }
-      if (STATE.codexCat === "opinion_modifiers") {
-        extraMeta.push(`好感 ${it.opinion > 0 ? "+" : ""}${it.opinion}`);
-      }
-      if (STATE.codexCat === "armies") {
-        extraMeta.push(`伤害 ${it.damage} · 生命 ${it.health} · 士气 ${it.morale}`);
-      }
-      if (STATE.codexCat === "espionage_operations") {
-        if (it.spy_power_cost) extraMeta.push(`间谍力 ${it.spy_power_cost}`);
-        if (it.stage) extraMeta.push(`阶段 ${it.stage}`);
-      }
-      if (STATE.codexCat === "situations" && it.monthly_progress) extraMeta.push(`月进度 ${it.monthly_progress}`);
-      if (STATE.codexCat === "agreement_terms" && it.term_type) extraMeta.push(it.term_type);
-      if (STATE.codexCat === "ship_sizes") {
-        if (it.class) extraMeta.push(it.class);
-        if (it.base_buildtime) extraMeta.push(`建造 ${it.base_buildtime}`);
-      }
-      if (STATE.codexCat === "specimens" && Object.keys(it.modifiers || {}).length) extraMeta.push(`${Object.keys(it.modifiers).length} 项修正`);
-      if (STATE.codexCat === "anomalies" && it.level) extraMeta.push(`等级 ${it.level}`);
-      if (STATE.codexCat === "crisis_levels" && it.required_crisis_currency) extraMeta.push(`需要 ${it.required_crisis_currency}`);
-      if (STATE.codexCat === "federation_perks" && Object.keys(it.members_modifier || {}).length) extraMeta.push("成员增益");
-      if (STATE.codexCat === "resolution_categories" && it.group) extraMeta.push(it.group);
-      if (STATE.codexCat === "archaeological_site_types" && it.level) extraMeta.push(`等级 ${it.level}`);
-      if (STATE.codexCat === "specialist_subject_perks") {
-        if (it.main_perk) extraMeta.push("主要特长");
-        if (Object.keys(it.modifiers || {}).length) extraMeta.push(`${Object.keys(it.modifiers).length} 项修正`);
-      }
-      if (STATE.codexCat === "agreement_presets" && (it.overlord_weight != null || it.subject_weight != null)) {
-        extraMeta.push(`宗主权重 ${it.overlord_weight ?? "—"} / 属国权重 ${it.subject_weight ?? "—"}`);
-      }
-      if (STATE.codexCat === "astral_actions") {
-        if (it.cooldown) extraMeta.push(`冷却 ${it.cooldown}`);
-        if (it.unlock_threshold) extraMeta.push(`解锁阈值 ${it.unlock_threshold}`);
-      }
-      if (STATE.codexCat === "tradition_categories" && (it.traditions || []).length) extraMeta.push(`${it.traditions.length} 项传统`);
-      if (STATE.codexCat === "federation_law_categories" && (it.laws || []).length) extraMeta.push(`${it.laws.length} 项法律`);
-      if (STATE.codexCat === "intel_categories" && it.intel_level) extraMeta.push(`情报等级 ${it.intel_level}`);
-      if (STATE.codexCat === "agreement_term_values" && it.term) extraMeta.push(it.term);
-      if (STATE.codexCat === "tenets") {
-        const topCountry = (it.tiers?.[2]?.country || []).filter((b) => !b.potential && !b.dynamicMult);
-        mods = Object.assign({}, ...topCountry.map((b) => b.modifiers || {}));
-        for (const [k, v] of Object.entries(mods)) {
-          if (k.startsWith("tenet_") || typeof v !== "number") delete mods[k];
-        }
-        extraMeta.push((it.ethics || []).map((e) => lookupName("ethics", e)).join("/") || "通用");
-        if (it.tiers?.length) extraMeta.push("3档满级");
-      }
-      if (typeof mods.multiplier === "string") extraMeta.push("动态倍率");
-      const modRows = Object.entries(mods)
-        .filter(([k, v]) => k !== "multiplier" && typeof v === "number")
-        .map(([k, v]) => `<div class="mod-row"><span>${escapeHtml(modLabel(k))}</span><span class="mod-val ${isGoodModifier(k, v) ? "pos" : "neg"}">${escapeHtml(formatModifierValue(k, v))}</span></div>`);
-      const modsKey = "mods:" + it.id;
-      const extraMods = modRows.length > 3
-        ? `<details class="codex-mods" data-entry="${escapeHtml(modsKey)}" ${opened.has(modsKey) ? "open" : ""}>
-            <summary>其余 ${modRows.length - 3} 项修正</summary>
-            <div class="mod-list">${modRows.slice(3).join("")}</div>
-          </details>` : "";
-      if (it.tier !== undefined && STATE.codexCat === "technologies") {
-        extraMeta.push(it.cost != null ? `T${it.tier} · 花费 ${it.cost}` : `T${it.tier} · 特殊解锁`);
-      }
-      if (STATE.codexCat === "ships") {
-        extraMeta.push(it.family, WEAPON_SIZE_LABELS[it.size] || it.size || "未知槽位");
-        if (it.damageMax) extraMeta.push(`伤害 ${it.damageMin}-${it.damageMax}`);
-      }
-      if (it.area) extraMeta.push(it.area);
-      if (it.is_rare) extraMeta.push("稀有");
-      if (it.is_dangerous) extraMeta.push("危险");
-      return `
-      <article class="codex-card">
-        <div class="codex-card-head">
-          <div>
-            <h3 class="codex-title">${escapeHtml(it.name)}</h3>
-            <div class="codex-id">${escapeHtml(it.id)}</div>
-          </div>
-          ${extraMeta.length ? `<span class="badge">${escapeHtml(extraMeta.join(" · "))}</span>` : ""}
-        </div>
-        ${conversion ? `<p class="codex-desc">${escapeHtml(conversion)}</p>` : ""}
-        ${it.effect_desc ? `<div class="effect-box">${escapeHtml(it.effect_desc)}</div>` : ""}
-        ${modRows.length ? `<div class="mod-list">${modRows.slice(0, 3).join("")}</div>` : ""}
-        ${extraMods}
-        ${it.desc?.length > 180
-          ? `<details class="codex-full" data-entry="${escapeHtml(it.id)}" ${opened.has(it.id) ? "open" : ""}><summary><span class="excerpt">${escapeHtml(it.desc.slice(0, 120))}… </span><span class="more-text">展开全文</span></summary><p class="codex-desc">${escapeHtml(it.desc)}</p></details>`
-          : it.desc ? `<p class="codex-desc">${escapeHtml(it.desc)}</p>` : ""}
-        <div class="codex-source">${escapeHtml(it.source || "")}</div>
-      </article>`;
-    })
-    .join("");
-
-  const moreBtn = $("#codexLoadMore");
-  moreBtn.hidden = filtered.length <= STATE.codexLimit;
+  const total = page.results.length;
+  const end = Math.min(STATE.codexLimit, total);
+  if (sameQuery && end === page.rendered) return;
+  const append = sameQuery && end > page.rendered;
+  const opened = new Set();
+  if (sameList && !append) {
+    for (const detail of grid.querySelectorAll("details[open]")) opened.add(detail.dataset.entry);
+  }
+  const cards = page.results.slice(append ? page.rendered : 0, end)
+    .map(it => codexCardHtml(it, cat, opened)).join("");
+  if (append) grid.insertAdjacentHTML("beforeend", cards);
+  else grid.innerHTML = cards || '<p class="hint">没有匹配条目，请更换关键词或清空搜索。</p>';
+  page.rendered = end;
+  $("#codexCount").textContent = end < total ? `${end} / ${total} 条` : `${total} 条`;
+  const more = $("#codexLoadMore");
+  more.hidden = end >= total;
+  if (!more.hidden) more.textContent = `加载更多（剩余 ${total - end} 条）`;
 }
 
 // ================= 交互绑定与导出 =================
@@ -5178,7 +5152,7 @@ function buildConsoleScript() {
   lines.push(...STATE.ethics.map((e) => `effect shift_ethic = ${e}`));
   lines.push(...STATE.civics.map((c) => `effect force_add_civic = ${c}`));
   for (const tid of STATE.tenets) {
-    const tn = DB.tenets.find((x) => x.id === tid);
+    const tn = findById(DB.tenets, tid);
     if (tn) lines.push(`# 信条：${tn.name}（第 ${STATE.tenetTier} 档）— 随意识形态力量升级选择，源码无可核验的控制台指令`);
   }
   if (STATE.authority || STATE.civics.length > 0) lines.push(`effect set_government_cooldown = no`);
@@ -5203,7 +5177,7 @@ function buildConsoleScript() {
     lines.push(`effect add_ascension_perk = ${pid}`);
   }
   for (const tid of STATE.traditions) {
-    const tr = DB.traditions.find((x) => x.id === tid);
+    const tr = findById(DB.traditions, tid);
     if (!tr) continue;
     if (tr.adopt?.id) lines.push(`effect add_tradition = ${tr.adopt.id}`);
     for (const sub of tr.traditions || []) {
@@ -5493,7 +5467,7 @@ function bindEvents() {
     renderShipComponentGuide();
   }, 120);
   const debouncedCodex = debounce(() => {
-    STATE.codexLimit = 60;
+    STATE.codexLimit = CODEX_PAGE_SIZE;
     renderCodex();
   }, 120);
   const allDebounced = [
@@ -5504,7 +5478,7 @@ function bindEvents() {
   const refreshSummaryOnly = () => {
     const maxCivics = STATE.thirdSlot ? 3 : 2;
     const usedPoints = STATE.ethics.reduce((acc, eid) => {
-      const e = DB.ethics.find((x) => x.id === eid);
+      const e = findById(DB.ethics, eid);
       return acc + (e ? e.cost : 0);
     }, 0);
     renderSummary(maxCivics, usedPoints);
@@ -5767,7 +5741,7 @@ function bindEvents() {
   $("#secondaryClassGrid")?.addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-sclass2]");
     if (!btn) return;
-    const sc = DB.species_classes.find((x) => x.id === btn.dataset.sclass2);
+    const sc = findById(DB.species_classes, btn.dataset.sclass2);
     if (!sc) return;
     STATE.secondary.classId = sc.id;
     STATE.secondary.archetype = sc.archetype;
@@ -5847,7 +5821,7 @@ function bindEvents() {
     const btn = ev.target.closest("[data-ethic]");
     if (!btn) return;
     const eid = btn.dataset.ethic;
-    const obj = DB.ethics.find((x) => x.id === eid);
+    const obj = findById(DB.ethics, eid);
     if (!obj) return;
     if (STATE.ethics.includes(eid)) {
       STATE.ethics = STATE.ethics.filter((x) => x !== eid);
@@ -5857,7 +5831,7 @@ function bindEvents() {
       } else {
         // 移除格式塔及同轴思潮
         STATE.ethics = STATE.ethics.filter((x) => {
-          const ex = DB.ethics.find((y) => y.id === x);
+          const ex = findById(DB.ethics, x);
           return ex && !ex.is_gestalt && ex.category !== obj.category;
         });
         STATE.ethics.push(eid);
@@ -6167,14 +6141,20 @@ function bindEvents() {
   $("#codexCats").addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-cat]");
     if (!btn) return;
+    debouncedCodex.cancel();
     STATE.codexCat = btn.dataset.cat;
-    STATE.codexLimit = 60;
+    STATE.codexLimit = CODEX_PAGE_SIZE;
     openCodexCategory();
   });
   $("#categorySearch").addEventListener("input", filterCodexCategories);
   $("#codexSearch").addEventListener("input", debouncedCodex);
   $("#codexLoadMore").addEventListener("click", () => {
-    STATE.codexLimit += 60;
+    if (debouncedCodex.pending()) {
+      debouncedCodex.cancel();
+      STATE.codexLimit = CODEX_PAGE_SIZE;
+    } else {
+      STATE.codexLimit += CODEX_PAGE_SIZE;
+    }
     renderCodex();
   });
 }
@@ -6211,7 +6191,7 @@ function syncEnvInputs() {
   $("#envMemorialLevel").value = String(STATE.env.memorialLevel);
 }
 
-// 分级加载：首屏仅等待构筑器与校验器必需的数据集，其余按视图/分类懒加载 + 空闲预取。
+// 分级加载：首屏仅等待构筑器与校验器必需的数据集，其余仅在打开对应视图或分类时加载。
 // 全部 JSON 仍由 extract_stellaris.py 生成，此处只调整加载时机，不改数据事实源。
 const CORE_FILES = [
   "meta", "authorities", "ethics", "origins", "civics", "councilors", "edicts",
@@ -6275,7 +6255,6 @@ const CODEX_ONLY_FILES = [
 const ALL_DATA_FILES = [...CORE_FILES, ...SHIP_FILES, ...CODEX_ONLY_FILES];
 const loadedFiles = new Set();
 const pendingFiles = new Map();
-let prefetchScheduled = false;
 let coreReadyPromise = null;
 
 const ASSET_VER = window.__assetVer || "20261226c";
@@ -6299,7 +6278,6 @@ async function ensureData(files) {
           DB[f] = json;
           normalizeDataset(json);
           loadedFiles.add(f);
-          getNameIndex();
         })
         .finally(() => pendingFiles.delete(f)));
     }
@@ -6309,29 +6287,7 @@ async function ensureData(files) {
 }
 
 function isDataReady(cat) {
-  return loadedFiles.has(cat) || (!CODEX_ONLY_FILES.includes(cat) && !SHIP_FILES.includes(cat));
-}
-
-// 空闲时分批预取剩余数据集：每批之后让出主线程，避免影响构筑交互的 INP
-function scheduleBackgroundPrefetch() {
-  const connection = navigator.connection;
-  if (prefetchScheduled || connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType)) return;
-  prefetchScheduled = true;
-  const queue = [...SHIP_FILES, ...CODEX_ONLY_FILES];
-  const run = async () => {
-    const BATCH = 3;
-    for (let i = 0; i < queue.length; i += BATCH) {
-      try {
-        await ensureData(queue.slice(i, i + BATCH));
-      } catch (err) {
-        console.warn(err);
-      }
-      // 可见页已订阅对应请求，无关批次无需重绘。
-      await new Promise((r) => setTimeout(r, 0));
-    }
-  };
-  const idle = typeof requestIdleCallback === "function" ? requestIdleCallback : (cb) => setTimeout(cb, 250);
-  idle(() => run(), { timeout: 2000 });
+  return loadedFiles.has(cat);
 }
 
 async function loadAllData() {
@@ -6372,7 +6328,6 @@ async function init() {
   bindEvents();
   syncEnvInputs();
   renderSimulator();
-  scheduleBackgroundPrefetch();
 }
 
 init().catch((err) => {

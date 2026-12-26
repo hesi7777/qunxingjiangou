@@ -10,7 +10,7 @@ async function test(){
   const press=s=>q(s).click();
   const visible=e=>e&&e.getBoundingClientRect().height>0;
   for(let i=0;!q('[data-sclass]')&&i<250;i++)await new Promise(r=>setTimeout(r,50));
-  await ensureData(SHIP_FILES);
+  check(loadedFiles.size===CORE_FILES.length,'only core on startup');
   const stats=[];
   const inspect=async detail=>{
     if (!detail) throw Error("缺少详情入口");
@@ -61,6 +61,18 @@ async function test(){
       if(more){more.click();check(STATE.expandModSummary,'mods');}
     }
     if(view==='codex'){
+      const card=q('.codex-card');
+      const firstCount=all('.codex-card').length;
+      check(firstCount===CODEX_PAGE_SIZE,'codex first page');
+      press('#codexLoadMore');
+      check(q('.codex-card')===card&&all('.codex-card').length>firstCount,'append without rebuilding');
+      const search=q('#codexSearch');
+      search.value='no_such_entry_for_test';
+      search.dispatchEvent(new Event('input'));
+      await new Promise(r=>setTimeout(r,180));
+      check(!q('.codex-card')&&q('#codexLoadMore').hidden&&visible(q('#codexGrid .hint')),'empty result');
+      search.value='';
+      search.dispatchEvent(new Event('input'));
       q('#categorySearch').value='起源';
       q('#categorySearch').dispatchEvent(new Event('input'));
       check(visible(q('[data-cat=origins]'))&&!visible(q('[data-cat=civics]')),'category filter');
@@ -71,6 +83,8 @@ async function test(){
       if(long){long.querySelector('summary').click();check(long.open,'long entry');renderCodex();check(q('.codex-full[open]'),'keep entry');}
     }
     if(view==='ships'){
+      for(let i=0;i<200&&!SHIP_FILES.every(isDataReady);i++)await new Promise(r=>setTimeout(r,30));
+      check(SHIP_FILES.every(isDataReady),'load ship components on demand');
       press('[data-shipcat=space_fauna]');
       check(visible(q('#shipDesignerMount')),'ship designer');
       press('[data-collapse-trigger=shipComp]');

@@ -6,7 +6,7 @@
 
 - 准备 Python 3.11+ 和 Node.js 22+。主站无需安装 npm 或 pip 包。
 - 双击 `本地预览.bat`，或在项目根目录运行 `python -m http.server 8765 --directory web`，打开 http://localhost:8765/ 。
-- 更新游戏数据时双击 `更新游戏数据.bat`，或运行 `python parser/extract_stellaris.py`。提取器只读本机游戏目录并重建站点数据。
+- 双击 `更新游戏数据.bat` 从本机游戏目录只读提取数据，随后自动执行完整回归并刷新资源版本。失败时停止，先检查错误再发布。
 
 ## 验证与发布
 
@@ -17,7 +17,9 @@
 | 主站代码或数据 | 对改动的脚本运行 `node --check 文件路径`，再运行 `node tests/regression.cjs` |
 | 布局或脚本加载顺序 | 完整回归后另跑 `node tests/layout.cjs`，需 Microsoft Edge |
 
-`发布到Cloudflare.bat` 先检查脚本及完整回归，再用 Wrangler 将 `web/` 发布到 [Cloudflare Pages](https://hesi-stellaris.pages.dev) 的 `main` 分支。
+`node tests/regression.cjs --refresh-assets` 在完整回归通过后，按文件内容更新 `web/index.html` 中的脚本、样式和数据版本。普通回归不会写入文件。
+
+`发布到Cloudflare.bat` 先检查脚本、运行完整回归并刷新版本，再用 Wrangler 将 `web/` 发布到 [Cloudflare Pages](https://hesi-stellaris.pages.dev) 的 `main` 分支。
 
 ## 本地版本
 

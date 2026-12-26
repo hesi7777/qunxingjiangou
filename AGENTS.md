@@ -13,11 +13,11 @@
 - 预览用 `本地预览.bat` 或 `python -m http.server 8765 --directory web`。
 - 只改文档或规则时核对差异与行数。改代码前跑 `node --check web/app.js` 和 `node tests/regression.cjs`。
 - 调试逻辑用 `node tests/regression.cjs --logic`。改完逐个 `node --check` 变更的 JS 并跑完整回归，改页面或入口另跑 `node tests/layout.cjs`。
-- 禁止手改 `web/data/*.json`。改提取器后用 `python parser/extract_stellaris.py` 全量生成，核验 `meta.counts`、零占位符和零空名，再跑完整回归。
+- 禁止手改 `web/data/*.json`。改提取器后用 `python parser/extract_stellaris.py` 全量生成，运行 `node tests/regression.cjs --refresh-assets` 核验计数、占位符和空名，通过后刷新资源版本。
 - 仅用 `发布到Cloudflare.bat` 发布 `web/` 到 Cloudflare Pages 的 `main` 分支。用 `git --git-dir=history.git status` 查看本地版本。
 
 ## 动态交接区
-- 当前目标是维护静态模拟器与百科，条件求值和评分已拆分，保留纯静态加载。
+- 当前目标是维护静态模拟器与百科。首屏仅加载 20 组核心数据，舰船组件和百科按需加载，翻页追加卡片。
 - 上次发布为 `hesi-stellaris.pages.dev` 的 `01c45367`（2026-12-26）。本轮仅本地修改。
 - 338 处动态倍率和 82 处信条倍率已对照脚本。触发器和评分未逐项游戏内验证，30 条无官方译名保留 key。
 - `Builder4/` 未做真实数据全检，未部署。回收站不可写，旧 `netlify.toml` 留在本地。

@@ -7,6 +7,31 @@ const vm = require("node:vm");
 const web = path.join(__dirname, "../web");
 const read = file => fs.readFileSync(path.join(web, file), "utf8");
 const files = fs.readdirSync(path.join(web, "data")).filter(f => f.endsWith(".json"));
+const logicOnly = process.argv.includes("--logic");
+const refreshAssets = process.argv.includes("--refresh-assets");
+assert.ok(!(refreshAssets && logicOnly),"刷新资源版本前必须执行完整回归");
+const digest = data => require("node:crypto").createHash("sha256").update(data).digest("hex").slice(0,16);
+const fingerprints = new Map();
+
+function verifyTexts(data, file) {
+  if (!data || typeof data !== "object") return;
+  for (const key of Object.keys(data)) {
+    const value = data[key];
+    if (typeof value === "object") verifyTexts(value,file);
+    else if (typeof value === "string" && (key==="name" || key==="desc" || key==="effect_desc")) {
+      assert.doesNotMatch(value,/\$[^$\s]+\$|§\w|object at 0x/,file+" "+(data.id||"")+"."+key);
+    }
+  }
+}
+
+function readDataset(file) {
+  const raw = read(file);
+  const data = JSON.parse(raw);
+  if (!logicOnly) verifyTexts(data,file);
+  if (refreshAssets) fingerprints.set(path.basename(file),digest(raw));
+  return data;
+}
+
 const nodes = new Map();
 function get(selector) {
   if (!nodes.has(selector)) {
@@ -15,6 +40,10 @@ function get(selector) {
       hidden: false, value: "", textContent: "", innerHTML: "", dataset: {},
       classList: { toggle() {}, add() {}, remove() {} },
       addEventListener(type, handler) { handlers[type] = handler; },
+      insertAdjacentHTML(where, html) {
+        assert.equal(where, "beforeend");
+        this.innerHTML += html;
+      },
       emit(type, options = {}) { return handlers[type]({target: this, ...options}); },
       focus() {}, setAttribute() {}, getAttribute() {}, querySelectorAll: () => [],
       querySelector: sub => get(selector + " " + sub)
@@ -28,8 +57,8 @@ document.documentElement = get("html");
 const requests = {};
 const fail = new Set();
 const context = vm.createContext({
-  document, location: {hash: ""}, history: {replaceState() {}}, navigator: {connection: {saveData: true}},
-  logicOnly: process.argv.includes("--logic"),
+  document, location: {hash: ""}, history: {replaceState() {}}, navigator: {connection: {saveData: false}},
+  logicOnly,
   console, assert, files, fail, requests, TextEncoder, TextDecoder, btoa, atob,
   setTimeout: (fn, ms) => ms === 500 || ms === 0 ? setTimeout(fn, 0) : setTimeout(fn, ms).unref(),
   clearTimeout, scrollTo() {},
@@ -38,7 +67,7 @@ const context = vm.createContext({
     requests[file] = (requests[file] || 0) + 1;
     if (fail.has(file)) return {ok:false,status:404};
     if (file === "./data/meta.json" && requests[file] === 1) return {ok:false,status:503};
-    return {ok:true,json: () => JSON.parse(read(file))};
+    return {ok:true,json: () => readDataset(file)};
   }
 });
 context.window = context;
@@ -52,12 +81,28 @@ for (const filename of scripts) {
   vm.runInContext(code, context, {filename});
 }
 async function verify() {
+  const idle = [];
+  window.requestIdleCallback = fn => idle.push(fn);
   await init();
+  for (const task of idle) await task();
   assert.equal(requests["./data/meta.json"], 2);
   assert.equal(Object.keys(requests).length, CORE_FILES.length);
   assert.deepEqual(CORE_FILES, window.__coreFiles);
   assert.equal([...ALL_DATA_FILES].sort().join(), files.map(f=>f.slice(0,-5)).sort().join());
   const initial = JSON.stringify(STATE);
+  // 索引按数组失效，重复 ID 和旧版 find 一样取第一条。
+  const first = {id:"same",name:"first"};
+  const replacement = {id:"same",name:"second"};
+  assert.equal(findById([first,replacement],first.id),first);
+  assert.equal(findById([replacement],first.id),replacement);
+  const oldValidity = checkItemValidity;
+  let evaluated = 0;
+  checkItemValidity = (...args) => { evaluated++; return oldValidity(...args); };
+  $("#civicSearch").value = "no_such_civic_for_test";
+  renderCivicList();
+  assert.equal(evaluated,0);
+  checkItemValidity = oldValidity;
+  $("#civicSearch").value = "";
   // 传入与全局构筑不同的只读上下文，验证三态逻辑和未知条件的去向。
   const ctx = Object.freeze({...STATE, origin:"test_origin", authority:"auth_hive_mind"});
   const yes = {k:"has_origin",v:ctx.origin};
@@ -140,18 +185,46 @@ async function verify() {
   await $("#codexLoadError button").onclick();
   assert.ok($("#codexLoadError").hidden);
   assert.match($("#codexGrid").innerHTML,/可转换为/);
-  // 模拟空闲预取与用户主动加载同时发生。无关数据不得重绘当前百科。
-  let idle, redraws=0;
-  window.requestIdleCallback = fn => { idle=fn; };
-  navigator.connection.saveData=false;
-  const realCodex=renderCodex;
-  renderCodex=()=>{ redraws++; realCodex(); };
-  scheduleBackgroundPrefetch();
-  await Promise.all([idle(),ensureData(SHIP_FILES)]);
-  renderCodex=realCodex;
-  assert.equal(redraws,0);
+  // 只按需请求。并发打开同一数据时共用请求，切换到其他分类后不允许旧响应覆盖。
+  assert.equal(loadedFiles.size,CORE_FILES.length+1);
+  STATE.codexCat = "technologies";
+  let staleRenders = 0;
+  const old = loadViewData("codex",["technologies"],()=>{ staleRenders++; renderCodex(); });
+  STATE.codexCat = "civics";
+  await loadViewData("codex",["civics"],renderCodex);
+  const current = $("#codexGrid").innerHTML;
+  await Promise.all([old,ensureData(["technologies"]),ensureData(SHIP_FILES),ensureData(SHIP_FILES)]);
+  assert.equal(staleRenders,1); // 只显示加载提示，不能在切换后再次渲染
+  assert.equal($("#codexGrid").innerHTML,current);
+  for (const f of [...SHIP_FILES,"technologies"]) assert.equal(requests["./data/"+f+".json"],1);
+  assert.equal(loadedFiles.size,CORE_FILES.length+SHIP_FILES.length+2);
+  assert.equal(isDataReady("static_modifiers"),false);
+  // 仅完整回归显式加载剩余数据，检查全部数据和百科分类。
+  await ensureData(CODEX_ONLY_FILES);
   assert.equal(loadedFiles.size,files.length);
-  for (const f of SHIP_FILES) assert.equal(requests["./data/"+f+".json"],1);
+  STATE.codexCat = "static_modifiers";
+  renderCodex();
+  const grid = $("#codexGrid");
+  const firstPage = grid.innerHTML;
+  const count = () => (grid.innerHTML.match(/class="codex-card"/g)||[]).length;
+  assert.equal(count(),CODEX_PAGE_SIZE);
+  $("#codexLoadMore").emit("click");
+  assert.ok(grid.innerHTML.startsWith(firstPage));
+  assert.equal(count(),CODEX_PAGE_SIZE*2);
+  const search = $("#codexSearch");
+  search.value = "missing_codex_fixture_123";
+  renderCodex();
+  assert.match(grid.innerHTML,/没有匹配条目/);
+  assert.equal($("#codexLoadMore").hidden,true);
+  search.value = DB.static_modifiers[0].id.toUpperCase();
+  renderCodex();
+  assert.ok(grid.innerHTML.includes(DB.static_modifiers[0].id));
+  search.value = "";
+  STATE.codexLimit = CODEX_PAGE_SIZE;
+  const expected = ALL_DATA_FILES.filter(f=>f!=="ships" && f!=="meta").concat("ships_hulls","ships_weapons");
+  assert.deepEqual(Object.keys(DB.meta.counts).sort(),expected.sort());
+  const untranslated = Object.keys(DB.meta.modifier_names).filter(k=>DB.meta.modifier_names[k]===k);
+  assert.equal(untranslated.sort().join(),[...DB.meta.unlocalized].sort().join());
   for (const [key,count] of Object.entries(DB.meta.counts)) {
     const data = key.startsWith("ships_") ? DB.ships[key.slice(6)] : DB[key];
     assert.equal(Object.keys(data).length,count,key);
@@ -189,6 +262,17 @@ async function verify() {
   STATE.secondary.traits=["trait_intelligent"];
   renderSimulator();
   assert.match($("#specialEffects").innerHTML,/副物种/);
+  const secondary = getSecondaryPseudoCtx();
+  const budget = computeSecondaryBudget();
+  const input = $("#secondaryTraitSearch");
+  input.value = "TRAIT_INTELLIGENT";
+  renderTraitList(secondary,budget,input,$("#secondaryTraitList"));
+  assert.match($("#secondaryTraitList").innerHTML,/data-trait2="trait_intelligent"/);
+  assert.equal(($("#secondaryTraitList").innerHTML.match(/data-trait2=/g)||[]).length,1);
+  input.value = "";
+  assert.equal(choiceDescription({desc:"固定"},{}),"<p>固定</p>");
+  const testItem = {modifiers:{test:1}};
+  assert.notEqual(choiceDescription(testItem,testItem.modifiers),choiceDescription(testItem,{test:2}));
   assert.doesNotMatch($("#modifierSummary").innerHTML,/10%/);
   Object.assign(STATE,JSON.parse(initial));
   STATE.shipTouched=true;
@@ -262,4 +346,26 @@ async function verify() {
   assert.equal(JSON.stringify(STATE),initial);
   console.log("PASS", files.length, "个数据集", BUILD_TEMPLATES.length,"个模板");
 }
-vm.runInContext("("+verify.toString()+")()",context).catch(e=>{console.error(e);process.exitCode=1;});
+// 仅更新数据或发布时显式启用。用已通过校验的内容生成可复现的缓存版本。
+function refreshAssetVersions() {
+  assert.equal(fingerprints.size,files.length);
+  const version = digest(JSON.stringify([...files].sort().map(file=>[file,fingerprints.get(file)])));
+  assert.match(html,/window\.__assetVer = "[^"]+"/);
+  let next = html.replace(/window\.__assetVer = "[^"]+"/,'window.__assetVer = "'+version+'"');
+  for (const file of ["style.css",...scripts]) {
+    const prefix = "./"+file+"?v=";
+    const start = next.indexOf(prefix);
+    assert.ok(start>=0,"缺少版本参数 "+file);
+    const end = next.indexOf('"',start);
+    assert.ok(end>start);
+    next = next.slice(0,start)+prefix+digest(read(file))+next.slice(end);
+  }
+  if (next!==html) {
+    assert.ok(read("index.html")===html,"回归期间入口文件有改动，请重新验证");
+    fs.writeFileSync(path.join(web,"index.html"),next,"utf8");
+  }
+  console.log("资源版本",version,next===html?"已是最新":"已更新");
+}
+vm.runInContext("("+verify.toString()+")()",context)
+  .then(()=>{ if (refreshAssets) refreshAssetVersions(); })
+  .catch(e=>{console.error(e);process.exitCode=1;});

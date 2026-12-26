@@ -9,11 +9,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="云群星构筑器" />
   <title>云群星构筑器 · Stellaris Codex &amp; Build Simulator</title>
-  <link rel="stylesheet" href="./style.css?v=20261226d" />
+  <link rel="stylesheet" href="./style.css?v=788c0e4796da44e6" />
   <script>
     // 首屏 CORE 数据预取：与 style.css / app.js 并行发起，省 1 个网络 RTT。
     // 列表必须与 app.js 的 CORE_FILES 一致（门禁断言校验）；不一致时 app.js 自动回退到普通加载。
-    window.__assetVer = "20261226c";
+    window.__assetVer = "fd7ce636028352e2";
     window.__coreFiles = [
       "meta", "authorities", "ethics", "origins", "civics", "councilors", "edicts",
       "ascension_perks", "traditions", "tenets", "species_classes", "species_traits",
@@ -212,7 +212,7 @@
                     </div>
                   </div>
                   <div class="civic-search-row">
-                    <input type="search" id="secondaryTraitSearch" aria-label="搜索副物种特质" class="input-sm" placeholder="搜索副物种特质（中文/英文ID）…" />
+                    <input type="search" id="secondaryTraitSearch" aria-label="搜索副物种特质" class="input-sm" placeholder="搜索副物种特质（中文名、ID 或修正）…" />
                   </div>
                   <div id="secondaryInnateBar" class="innate-bar"></div>
                   <div id="secondaryTraitList" class="civic-grid scroll-box-lg"></div>
@@ -735,12 +735,12 @@
       </div>
       <div class="codex-results">
         <div class="codex-search-wrap">
-          <input type="search" id="codexSearch" aria-label="搜索源码百科" class="input-lg" placeholder="输入中文名、英文 ID 或关键词（如：拜占庭、敬奉圣人）…" />
-          <span class="badge" id="codexCount">0 条</span>
+          <input type="search" id="codexSearch" aria-controls="codexGrid" aria-label="搜索源码百科" class="input-lg" placeholder="输入中文名、英文 ID 或关键词（如：拜占庭、敬奉圣人）…" />
+          <span class="badge" id="codexCount" role="status" aria-atomic="true">0 条</span>
         </div>
       <div id="codexGrid" class="codex-grid"></div>
       <div class="codex-more-wrap">
-        <button id="codexLoadMore" class="btn" type="button" hidden>加载更多</button>
+        <button id="codexLoadMore" aria-controls="codexGrid" class="btn" type="button" hidden>加载更多</button>
       </div>
       </div>
     </section>
@@ -749,8 +749,8 @@
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./conditions.js?v=20261226e" defer></script>
-  <script src="./strength.js?v=20261226e" defer></script>
-  <script src="./app.js?v=20261226e" defer></script>
+  <script src="./conditions.js?v=69d0aacc3d5cee3e" defer></script>
+  <script src="./strength.js?v=b9f3806476ed8ca2" defer></script>
+  <script src="./app.js?v=f276500ec855916b" defer></script>
 </body>
 </html>
