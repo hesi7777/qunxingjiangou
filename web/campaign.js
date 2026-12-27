@@ -64,10 +64,6 @@ const Campaign = (() => {
   // Market prices per unit before fees, from strategic_resources/00_strategic_resources.
   const basePrices = {e:1,m:1,f:1,c:2,a:4};
   const dateDay=(year,month=1)=>(year-2200)*360+(month-1)*30;
-  const treeNeeds = {
-    tr_supremacy_war_games:["tr_supremacy_master_shipwrights","tr_supremacy_fleet_logistical_corps"],
-    tr_supremacy_great_game:["tr_supremacy_overwhelming_force"]
-  };
   const startTech = ["tech_fission_power","tech_ship_armor_1","tech_thrusters_1","tech_mass_drivers_1","tech_flak_batteries_1",
     "tech_missiles_1","tech_shields_1","tech_hyper_drive_1","tech_lasers_1","tech_reactor_boosters_1"];
   const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
@@ -140,7 +136,26 @@ const Campaign = (() => {
     }
     return tech;
   }
-  // Timeline entries are explicitly confirmed unlocks. Empty dates never grant bonuses.
+  // 按依赖顺序反复核对同年节点，避免用尚未生效的节点满足自身或后续前置。
+  function resolveNodes(tr,ctx,due,allowUnknown){
+    const nodes=[];
+    const view={...ctx,traditionNodes:{...ctx.traditionNodes,[tr.id]:nodes}};
+    const helpers=buildEvalHelpers(view);
+    for(let changed=true;changed;){
+      changed=false;
+      for(const node of due){
+        if(nodes.includes(node.id))continue;
+        const status=node.possible?.length?evalConditionTri(node.possible,view,null,helpers).status:"true";
+        if(status==="true"||(allowUnknown&&status==="unknown")){
+          nodes.push(node.id);
+          changed=true;
+        }
+      }
+    }
+    return nodes;
+  }
+
+  // 空白年份不产生加成。
   function stage(s,p,y) {
     const has=id=>p.unlock[id]>0 && p.unlock[id]<=y;
     const on=year=>year>0 && y>=year;
@@ -149,7 +164,7 @@ const Campaign = (() => {
     const ctx={...s,knownTech,disabledDlc,atWar,traditionNodes:{},traditions:[],ascensionPerks:[],policies:{},tenets:[],
       thirdSlot:s.thirdSlot && on(p.third),ascensionTheory:s.ascensionTheory && on(p.theory),councilorLevel:0,
       civics:s.civics.slice(0,s.thirdSlot && on(p.third)?3:2),resolutions:[],midStructs:[]};
-    const mods={}, notes=[], applied=[], blocked=[], unknown=[];
+    const mods={}, notes=[], applied=[], blocked=[], unknown=[], pendingNodes=new Set();
     const put=(item,check,mult=1)=>{
       if(!item)return false;
       if(check && !check.ok){blocked.push(item.name+" · "+check.reasons.join("、"));return false;}
@@ -202,8 +217,21 @@ const Campaign = (() => {
         if(ctx.traditions.includes(tr.id))continue;
         const valid=checkTraditionValidity(tr,ctx);
         if(!valid.ok||valid.unknowns?.length)continue;
-        const nodes=tr.traditions.filter(n=>has(n.id)).map(n=>n.id);
-        ctx.traditions.push(tr.id);ctx.traditionNodes[tr.id]=nodes;
+        ctx.traditions.push(tr.id);
+        const due=tr.traditions.filter(n=>has(n.id));
+        const nodes=resolveNodes(tr,ctx,due,false);
+        ctx.traditionNodes[tr.id]=nodes;
+        if(nodes.length<due.length){
+          // 未知条件允许排入计划，相关节点、完成奖励和飞升槽均等到条件确认后再计。
+          const possible=resolveNodes(tr,ctx,due,true);
+          for(const node of due){
+            if(nodes.includes(node.id))continue;
+            if(possible.includes(node.id)){
+              pendingNodes.add(node.id);
+              unknown.push(node.name+" · 树内前置待核对，暂不计入加成");
+            }else blocked.push(node.name+" · 未满足树内前置");
+          }
+        }
         if(nodes.length===tr.traditions.length)slots++;
         add(mods,getTraditionEffectiveMods(tr,ctx));applied.push(tr.name+" "+nodes.length+"/"+tr.traditions.length);
         changed=true;
@@ -242,7 +270,7 @@ const Campaign = (() => {
     if(p.goal===3 && (!on(p.ideology)||p.disabled.includes("willpower")))blocked.push("强加意识形态需已采纳意识形态");
     if(p.goal===1 && !ctx.civics.some(x=>/devouring_swarm|purifiers|terminator|assimilator/.test(x)))unknown.push("总体战资格需核实");
     if(!s.origin||!s.ethics.length||!s.authority)notes.push("帝国未设定完整，按已选项目试算");
-    return {mods,ctx,applied,blocked,unknown,notes};
+    return {mods,ctx,applied,blocked,unknown,notes,pendingNodes};
   }
 
   const basic= s => isBio(s)?"mauler_stage_1":"corvette";
@@ -583,14 +611,15 @@ const Campaign = (() => {
         record.label=adopt?"采纳"+tr.name:tr.traditions.find(x=>x.id===id).name;
         if(p.unlock[id])return fail("已购买");
         if(!adopt&&!p.unlock[tr.id])return fail("尚未采纳"+tr.name);
-        if(treeNeeds[id]?.some(k=>!p.unlock[k]))return fail("未满足树内前置");
-        const cost=traditionCost();
-        if(unityStock<cost)return fail("凝聚力还缺 "+Math.ceil(cost-unityStock));
         const unlock={...p.unlock,[id]:yearOf(day)};
         const trial=stage(s,{...p,unlock},2200+day/360);
-        if(!trial.ctx.traditions.includes(tr.id)||(!adopt&&!trial.ctx.traditionNodes[tr.id].includes(id)))return fail("采纳条件未确认");
+        if(!trial.ctx.traditions.includes(tr.id))return fail("采纳条件未确认");
+        const pending=trial.pendingNodes.has(id);
+        if(!adopt&&!pending&&!trial.ctx.traditionNodes[tr.id].includes(id))return fail("未满足树内前置");
+        const cost=traditionCost();
+        if(unityStock<cost)return fail("凝聚力还缺 "+Math.ceil(cost-unityStock));
         p.unlock=unlock;frame=null;unityStock-=cost;bought++;
-        record.detail="−"+Math.ceil(cost)+" 凝聚力";
+        record.detail="−"+Math.ceil(cost)+" 凝聚力"+(pending?" · 前置待核对，暂不计入加成":"");
       }else if(type==="ships"){
         if(!p.shipMode)return fail("请切换到按计划下单");
         const before=stock.a,food=stock.f,{placed,last}=place(at(day),day+(a.start||1)-1,qty);

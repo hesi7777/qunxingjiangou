@@ -2,12 +2,16 @@
 setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
-if not "%~1"=="" (
-  python -B -X utf8 tools\measure_saves.py "%~1"
-) else if exist "D:\Steam\userdata\" (
-  python -B -X utf8 tools\measure_saves.py --steam-userdata "D:\Steam\userdata"
+set "STEAM_DATA="
+if "%~1"=="" (
+  for %%D in ("D:\Steam" "%ProgramFiles(x86)%\Steam" "%ProgramFiles%\Steam" "C:\Steam" "E:\Steam" "F:\Steam") do (
+    if not defined STEAM_DATA if exist "%%~D\userdata\" set "STEAM_DATA=%%~D\userdata"
+  )
+)
+if defined STEAM_DATA (
+  python -B -X utf8 tools\measure_saves.py --steam-userdata "%STEAM_DATA%"
 ) else (
-  python -B -X utf8 tools\measure_saves.py
+  python -B -X utf8 tools\measure_saves.py %*
 )
 if errorlevel 1 (
   echo Could not finish the save report.

@@ -3701,6 +3701,11 @@ const TEMPLATE_SIGNS = {
   arc_machine_modularity: "m12 2 9 5v10l-9 5-9-5V7zm0 0v6l4 2v5l-4 2-4-2v-5l4-2M3 17l5-2m8 0 5 2",
   memorial_psionic_unity: "M2 12q10-14 20 0Q12 26 2 12ZM12 8a4 4 0 1 0 .01 0ZM12 2v2m0 16v2",
   primal_beastmasters_fauna: "m12 21-5-6L3 4l7 6 2-6 2 6 7-6-4 11Zm-4-9 4 4 4-4",
+  warmonger: "M4 3l5 2 11 14-2 2L5 8ZM20 3l-5 2-2 3m-3 6-4 7-2-2 4-6m6 5 4-4M6 14l4 4",
+  purifier: "M12 2c2 6 8 8 8 13a8 8 0 0 1-16 0q0-4 4-8l1 5q3-4 3-10ZM9 18l3-5 3 5-3 3Z",
+  terminator: "M5 4h14l2 5v8l-5 4H8l-5-4V9ZM3 10l9 3 9-3M7 12v2h2m8-2v2h-2M10 21v-4h4v4M12 4V2",
+  lithoid_swarm: "M12 2l5 7-5 11L7 9ZM7 9h10M3 7l1 9 5 5m12-14-1 9-5 5M12 9v11",
+  void_industry: "M8 8l4-3 4 3v8l-4 3-4-3ZM8 10C-3 15 2 22 15 15S22 4 16 7M12 2v3m0 14v3M8 8l4 3 4-3m-4 3v4",
 };
 
 function renderBuildTemplates() {
