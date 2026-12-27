@@ -59,7 +59,7 @@ const fail = new Set();
 const context = vm.createContext({
   document, location: {hash: ""}, history: {replaceState() {}}, navigator: {connection: {saveData: false}},
   logicOnly,
-  console, assert, files, fail, requests, TextEncoder, TextDecoder, btoa, atob,
+  console, assert, files, fail, requests, TextEncoder, TextDecoder, btoa, atob, Blob,
   setTimeout: (fn, ms) => ms === 500 || ms === 0 ? setTimeout(fn, 0) : setTimeout(fn, ms).unref(),
   clearTimeout, scrollTo() {},
   async fetch(url) {
@@ -378,6 +378,66 @@ async function verify() {
   assert.ok(Campaign.run(base,{...campaign,foundry:9000}).eco.scale<1);
   assert.equal(Campaign.run(base,{...campaign,year:2201,colonyYear:2200,colonies:2}).colonies,2);
   assert.equal(JSON.stringify([base,campaign]),before);
+
+  // 4.6.2 的 32 棵树都有树内前置，所有引用均须指向本树节点或采纳奖励。
+  const refs=items=>(items||[]).flatMap(({k,v})=>k==="has_tradition"?[v]:Array.isArray(v)?refs(v):[]);
+  let edges=0;
+  assert.equal(DB.traditions.length,32);
+  for(const tree of DB.traditions){
+    const ids=new Set([tree.adopt?.id,...tree.traditions.map(n=>n.id)]);
+    const needs=tree.traditions.flatMap(n=>refs(n.possible));
+    assert.ok(needs.length>0,tree.id);
+    for(const id of needs)assert.ok(ids.has(id),tree.id+" / "+id);
+    edges+=needs.length;
+  }
+  assert.equal(edges,109);
+  const buy=(tree,...ids)=>Campaign.run({...base,traditions:[tree]},{
+    ...campaign,year:2200,seedUnity:10000,
+    actions:[tree,...ids].map(id=>({year:2200,month:1,type:"tradition",id}))
+  });
+  for(const [tree,id,...needs] of [
+    ["tradition_supremacy","tr_supremacy_war_games","tr_supremacy_master_shipwrights","tr_supremacy_fleet_logistical_corps"],
+    ["tradition_supremacy","tr_supremacy_great_game","tr_supremacy_overwhelming_force"],
+    ["tradition_prosperity","tr_prosperity_pursuit_of_profit","tr_prosperity_administrative_operations"],
+    ["tradition_discovery","tr_discovery_faith_in_science","tr_discovery_science_division","tr_discovery_polytechnic_education"],
+    ["tradition_domination","tr_domination_grand_council","tr_domination_colonial_viceroys","tr_domination_imperious_architecture"],
+  ]){
+    const partial=needs.slice(0,-1), denied=buy(tree,...partial,id);
+    assert.equal(denied.log.at(-1).detail,"未满足树内前置",id);
+    assert.equal(denied.unityStock,buy(tree,...partial).unityStock,id);
+    assert.ok(!denied.st.ctx.traditionNodes[tree].includes(id));
+    const success=buy(tree,...needs,id);
+    assert.equal(success.bought,needs.length+2,id);
+    assert.ok(success.st.ctx.traditionNodes[tree].includes(id),id);
+    const dated={...campaign,unlock:{[tree]:2200,[id]:2200,...Object.fromEntries(needs.map(k=>[k,2201]))}};
+    const empire={...base,traditions:[tree]};
+    assert.deepEqual(Campaign.stage(empire,dated,2200).ctx.traditionNodes[tree],[]);
+    assert.ok(Campaign.stage(empire,dated,2201).ctx.traditionNodes[tree].includes(id));
+  }
+  // 用独立的模拟树覆盖 OR、未知分支以及与节点排列顺序无关的求值。
+  const fixture={id:"test_tree",name:"测试",traditions:[
+    {id:"end",name:"末端",possible:[{k:"has_tradition",v:"middle"}]},
+    {id:"middle",name:"中间",modifiers:{test_bonus:1},possible:[{k:"OR",v:[
+      {k:"has_tradition",v:"first"},{k:"has_tradition",v:"second"}]}]},
+    {id:"first",name:"甲"},{id:"second",name:"乙"}
+  ]};
+  const originalTrees=DB.traditions;
+  DB.traditions=[...originalTrees,fixture];
+  try{
+    assert.equal(buy(fixture.id,"middle").bought,1);
+    for(const firstId of ["first","second"]){
+      const result=buy(fixture.id,firstId,"middle","end");
+      assert.equal(result.bought,4);
+      assert.equal(result.st.mods.test_bonus,1);
+    }
+    fixture.traditions[1].possible[0].v.push({k:"unknown_test",v:"yes"});
+    const pending=buy(fixture.id,"middle","end");
+    assert.equal(pending.bought,3);
+    assert.equal(pending.st.mods.test_bonus,undefined);
+    assert.deepEqual(pending.st.ctx.traditionNodes[fixture.id],[]);
+    assert.ok(pending.st.unknown.some(x=>x.includes("前置待核对")));
+    assert.equal(buy(fixture.id,"first","middle").st.mods.test_bonus,1);
+  }finally{DB.traditions=originalTrees;}
   let score;
   const evaluate=evaluateBuildStrength;
   evaluateBuildStrength=(mods,warnings)=>{ score=evaluate(mods,warnings); return score; };
@@ -503,6 +563,91 @@ async function verify() {
   }
   evaluateBuildStrength=evaluate;
   location.hash="";
+  assert.equal(new Set(BUILD_TEMPLATES.map(t=>TEMPLATE_SIGNS[t.id])).size,BUILD_TEMPLATES.length);
+  for(const t of BUILD_TEMPLATES)assert.ok(TEMPLATE_SIGNS[t.id],t.id);
+
+  // 经由实际按钮和文件事件验证，包含自动档、手动档和同场对比。
+  const storage=new Map(), prefix="stellaris_campaign_462_", panel=$("#campaignPanel");
+  window.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
+  const cmd=cp=>panel.emit("click",{target:{closest:()=>({dataset:{cp}})}});
+  const editYear=(key,value)=>panel.emit("change",{target:{dataset:{key},value,type:"number",min:"2200",max:"2350"}});
+  applyBuildTemplate("clone_catalytic_rush");
+  STATE.campaign=Campaign.cloneReplay(STATE);
+  Object.assign(STATE.campaign,{disabled:["megacorp"],tech:{tech_destroyers:2202},unlock:{third:2220},council:{test:4}});
+  cmd("page:4");
+  panel.emit("input",{target:{id:"cpName",value:"测试复盘"}});
+  cmd("save:1");
+  const saved=storage.get(prefix+"1"), hash=encodeShareHash();
+  let blob,download;
+  window.URL={createObjectURL:b=>{blob=b;return "blob:test";},revokeObjectURL(){}};
+  document.createElement=tag=>({click(){assert.equal(tag,"a");download=this.download;}});
+  cmd("export");
+  assert.match(download,/\.json$/);
+  assert.equal(await blob.text(),saved);
+  const legacy=JSON.parse(saved);
+  legacy.state.campaign={fieldIncome:{physics:6},weights:[45],war:2220,end:2218,actions:null,council:null};
+  delete legacy.state.traditions;
+  storage.set(prefix+"auto",JSON.stringify(legacy));
+  storage.set(prefix+"2",JSON.stringify(legacy));
+  CampaignUI.restoreAuto();
+  const restored=STATE.campaign;
+  assert.deepEqual(restored.fieldIncome,{physics:6,society:0,engineering:0});
+  assert.deepEqual(restored.weights,[45,...Campaign.presets.rush.slice(1)]);
+  for(const k of ["actions","projects","disabled"])assert.deepEqual(restored[k],[]);
+  for(const k of ["tech","unlock","council"])assert.deepEqual(restored[k],{});
+  assert.deepEqual(STATE.traditions,[]);
+  const run=Campaign.run;
+  let compared;
+  Campaign.run=(s,p)=>{if(s!==STATE&&p.fieldIncome.physics===6)compared=p;return run(s,p);};
+  CampaignUI.render();
+  Campaign.run=run;
+  assert.deepEqual(compared.fieldIncome,restored.fieldIncome);
+  assert.notEqual(compared.weights,restored.weights);
+  editYear("war",2224);
+  assert.equal(restored.end,2225);
+  restored.end=restored.war;
+  editYear("war",2230);
+  assert.equal(restored.end,2231);
+  editYear("end",2240);
+  editYear("war",2241);
+  assert.equal(restored.end,2251);
+  editYear("end",2200);
+  assert.equal(restored.end,2242);
+  editYear("war",2350);
+  assert.deepEqual([restored.war,restored.end],[2349,2350]);
+  const importFile=raw=>panel.emit("change",{target:{id:"cpFile",files:[{text:async()=>raw}]}});
+  await importFile(await blob.text());
+  assert.deepEqual(STATE.campaign,JSON.parse(saved).state.campaign);
+  assert.equal(encodeShareHash(),hash);
+  assert.match(panel.innerHTML,/测试复盘/);
+  for(const k of ["tech","unlock","council","fieldIncome"])STATE.campaign[k].test=999;
+  STATE.campaign.actions[0].qty=99;
+  for(const k of ["projects","weights","disabled"])STATE.campaign[k].pop();
+  cmd("load:1");
+  assert.deepEqual(STATE.campaign,JSON.parse(saved).state.campaign);
+  const unchanged=JSON.stringify(STATE);
+  for(const bad of ["{",'{"version":2}',"null",...[
+    s=>delete s.campaign,s=>s.traits=[null],s=>s.civics="x",s=>s.campaign.actions=[{}],
+    s=>s.campaign.projects=[1],s=>s.campaign.weights=[1],s=>s.campaign.disabled={},
+    s=>s.campaign.fieldIncome=null,s=>s.campaign.year=9999,s=>s.campaign.tech={test:"x"},
+    s=>s.campaign.war="2222",s=>s.campaign.actions[0].qty=1e9,s=>s.campaign.travel=-10,
+    s=>s.campaign.council={test:11},s=>s.campaign.unlock={third:2020},
+  ].map(change=>{const obj=JSON.parse(saved);change(obj.state);return JSON.stringify(obj);})]){
+    $("#toast").textContent="";
+    await importFile(bad);
+    assert.match($("#toast").textContent,/导入失败/);
+    assert.equal(JSON.stringify(STATE),unchanged);
+    assert.equal(storage.get(prefix+"1"),saved);
+  }
+  for(const tpl of BUILD_TEMPLATES){
+    applyBuildTemplate(tpl.id);
+    STATE.campaign=Campaign.defaults(STATE);
+    cmd("export");
+    STATE.activeTemplateId="";
+    await importFile(await blob.text());
+    assert.equal(STATE.activeTemplateId,tpl.id,tpl.id+" 文件往返");
+  }
+  Object.assign(STATE,JSON.parse(initial));
   for(const key of Object.keys(STATE)) if(typeof STATE[key]==="boolean") STATE[key]=true;
   STATE.councilorLevel=2;
   STATE.env={citadel:true,ringworld:true,saints:true,memorialLevel:3};

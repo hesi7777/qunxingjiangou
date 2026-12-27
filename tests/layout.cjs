@@ -3,7 +3,7 @@ const {spawn}=require('node:child_process');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http');
 const edge=process.env.EDGE_PATH||String.raw`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`;
 async function test(){
-  const errors=[];
+  const errors=window.pageErrors;
   const check=(ok,msg)=>{if(!ok) errors.push(msg)};
   const q=s=>document.querySelector(s);
   const all=s=>Array.from(document.querySelectorAll(s));
@@ -70,7 +70,16 @@ async function test(){
         check(visible(q('.cp-card'))&&document.documentElement.scrollWidth<=innerWidth,'campaign page '+i);
         check(!/NaN|undefined|Infinity/.test(q('#campaignPanel').textContent),'campaign numbers '+i);
         if(i===1)change('a',1234);
-        if(i===2)change('enemy','armor');
+        if(i===2){
+          change('enemy','armor');
+          STATE.campaign.end=STATE.campaign.war;
+          change('war',2225);
+          check(STATE.campaign.end===2226,'旧档开战年联动');
+          change('war',2350);
+          check(STATE.campaign.war===2349&&STATE.campaign.end===2350,'开战年上限');
+          change('war',2215);
+          change('end',2225);
+        }
         if(i===3){
           cmd('tech:tech_destroyers');
           change('ideology',2205);
@@ -85,6 +94,33 @@ async function test(){
         }
       }
       cmd('save:1');
+      const slot='stellaris_campaign_462_1', saved=localStorage.getItem(slot);
+      check(visible(q('[data-cp="export"]'))&&visible(q('[data-cp="import"]')),'文件操作按钮');
+      // 读取下载链接对应的真实 Blob，避免向用户的下载目录写入文件。
+      const click=HTMLAnchorElement.prototype.click;
+      let exported;
+      try{
+        HTMLAnchorElement.prototype.click=function(){
+          check(this.download.endsWith('.json'),'JSON 下载文件名');
+          exported=fetch(this.href).then(response=>response.text());
+        };
+        cmd('export');
+      }finally{HTMLAnchorElement.prototype.click=click;}
+      const raw=await exported;
+      check(raw===saved,'导出与手动档一致');
+      const upload=async raw=>{
+        const input=q('#cpFile'),transfer=new DataTransfer();
+        transfer.items.add(new File([raw],'推演.json',{type:'application/json'}));
+        input.files=transfer.files;
+        q('#toast').textContent='';
+        input.dispatchEvent(new Event('change',{bubbles:true}));
+        for(let i=0;i<100&&!q('#toast').textContent;i++)await new Promise(r=>setTimeout(r,10));
+        return q('#toast').textContent;
+      };
+      cmd('year:2220');
+      check((await upload('{')).includes('导入失败')&&STATE.campaign.year===2220,'拒绝无效文件');
+      check((await upload(raw)).includes('已导入')&&STATE.campaign.year===2210,'文件恢复');
+      check(localStorage.getItem(slot)===saved&&document.documentElement.scrollWidth<=innerWidth,'导入后保留存档与布局');
       cmd('year:2220');
       cmd('load:1');
       check(STATE.campaign.a===1234&&STATE.campaign.armor===400&&STATE.campaign.tech.tech_destroyers===2210&&STATE.campaign.year===2210,'campaign restore');
@@ -173,6 +209,8 @@ async function test(){
     }
     if(view==='setup'){
       press('#jumpTemplates');
+      const icons=all('.tpl-head svg path');
+      check(icons.length===BUILD_TEMPLATES.length&&icons.every(icon=>icon.getTotalLength()>0),'模板图标');
       for(const box of all('.tpl-card')) {
         if(box.open)box.querySelector('summary').click();
         box.querySelector('summary').click();
@@ -220,6 +258,7 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type',({'html':'text/html','css':'text/css','js':'application/javascript','json':'application/json'})[name.split('.').pop()]+'; charset=utf-8');
   let src=fs.readFileSync(path.join(root,name),'utf8');
   if(name==='index.html'){
+    src=src.replace('<head>','<head><script>window.pageErrors=[];window.addEventListener("error",e=>pageErrors.push(e.message));window.addEventListener("unhandledrejection",e=>pageErrors.push(String(e.reason)));</script>');
     const script='('+test.toString()+')().then(s=>parent.document.title=s).catch(e=>parent.document.title="ERROR "+e.stack)';
     src=src.replace('</body>',()=>'<script>window.addEventListener("load",async()=>{'+script+'})</script></body>');
   }

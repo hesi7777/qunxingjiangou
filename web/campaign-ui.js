@@ -1,4 +1,4 @@
-// The campaign is local to this browser. The original build links remain portable.
+// 推演存档和 JSON 文件共用格式，构筑分享链接保持独立。
 const CampaignUI=(()=>{
   const C=Campaign, esc=t=>escapeHtml(String(t)), n=(v,d=1)=>Number.isFinite(v)?Number(v.toFixed(d)).toLocaleString("zh-CN"):"—";
   const signed=v=>(v>0?"+":"")+n(v);
@@ -21,25 +21,123 @@ const CampaignUI=(()=>{
     }
   }
   const title=s=>C.guides[s.activeTemplateId]?.[0]||BUILD_TEMPLATES.find(t=>t.id===s.activeTemplateId)?.tag||lookupName("origin",s.origin)||"自定义帝国";
+  const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+  const strings=v=>Array.isArray(v)&&v.every(x=>typeof x==="string");
+  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+  const validYear=v=>integer(v,2200,2350);
+  function check(ok,key){
+    if(!ok)throw new Error("方案字段缺失或无效："+key);
+  }
+  function validAction(a){
+    if(!record(a)||typeof a.type!=="string"||!Object.hasOwn(C.actions,a.type)||!validYear(a.year)||!integer(a.month,1,12))return false;
+    if(a.type==="tradition")return typeof a.id==="string";
+    if(!Number.isFinite(a.qty)||Math.abs(a.qty)>100000)return false;
+    if(a.type==="fieldIncome")return Math.abs(a.qty)<=10000&&typeof a.area==="string"&&Object.hasOwn(C.fields,a.area);
+    if(a.type==="ships"||a.type==="farm")return integer(a.qty,1,500)&&(a.start===undefined||integer(a.start,1,30));
+    return a.qty>0&&(a.type==="unityFee"||Number.isFinite(a.price)&&a.price>=0&&a.price<=100000);
+  }
+  function mergePlan(s,importing){
+    const saved=s.campaign, p=C.defaults(s);
+    check(record(saved),"campaign");
+    for(const [key,base] of Object.entries(p)){
+      if(!Object.hasOwn(saved,key))continue;
+      const v=saved[key];
+      if(!importing&&v===null)continue;
+      if(record(base)){
+        const valid=key==="fieldIncome"?x=>Number.isFinite(x)&&x>=0&&x<=100000:
+          key==="council"?x=>integer(x,0,10):x=>x===0||validYear(x);
+        check(record(v)&&Object.values(v).every(valid),key);
+        p[key]={...base,...v};
+      }else if(key==="actions"){
+        check(Array.isArray(v)&&v.every(validAction),key);
+        p.actions=v.map(a=>({...a}));
+      }else if(key==="weights"){
+        check(Array.isArray(v)&&v.length<=base.length&&(!importing||v.length===base.length)&&
+          v.every(x=>Number.isFinite(x)&&x>=0&&x<=100),key);
+        p.weights=base.map((x,i)=>v[i]??x);
+      }else if(Array.isArray(base)){
+        check(strings(v),key);
+        p[key]=[...v];
+      }else{
+        check(typeof base==="number"?Number.isFinite(v)&&Math.abs(v)<=1000000:typeof v===typeof base,key);
+        p[key]=v;
+      }
+    }
+    if(saved.reference==="clone")p.reference="clone";
+    for(const key of ["year","war","end"])check(validYear(importing?saved[key]:p[key]),key);
+    for(const key of ["month","warMonth"])check(integer(p[key],1,12),key);
+    for(const key of ["yards","extraYards"])check(integer(p[key],0,50),key);
+    check(integer(p.travel,0,3600),"travel");
+    check(integer(p.target,1,5000),"target");
+    if(p.war===2350){p.war=2349;p.end=2350;}
+    return p;
+  }
+  // 每次解析都生成独立的构筑和推演，旧档缺项从该帝国的默认值补齐。
+  function parseSave(raw,importing=false){
+    let obj;
+    try{obj=JSON.parse(raw);}catch{throw new Error("JSON 格式错误，请选择已导出的方案文件");}
+    if(obj?.version!==1)throw new Error("不支持的方案版本，需要 version 1");
+    const s=obj.state, base=createDefaultState();
+    check(record(s),"state");
+    check(obj.label===undefined||typeof obj.label==="string","label");
+    for(const key of importing?["traits","civics","ethics","traditions"]:["traits","civics"])check(strings(s[key]),key);
+    for(const key of fields){
+      if(key==="campaign")continue;
+      const d=base[key];
+      if(!Object.hasOwn(s,key))s[key]=d;
+      if(Array.isArray(d))check(strings(s[key]),key);
+      else if(record(d)){
+        check(record(s[key]),key);
+        s[key]={...d,...s[key]};
+        for(const [k,v] of Object.entries(d))check(Array.isArray(v)?strings(s[key][k]):typeof s[key][k]===typeof v,key+"."+k);
+      }else check(typeof s[key]===typeof d,key);
+    }
+    check(Object.values(s.policies).every(v=>typeof v==="string"),"policies");
+    check(Object.values(s.customShipSections).every(m=>record(m)&&Object.values(m).every(v=>typeof v==="string")),"customShipSections");
+    s.campaign=importing||s.campaign!=null?mergePlan(s,importing):null;
+    return {label:obj.label||title(s),state:s};
+  }
   function read(key){
     try{
-      const obj=JSON.parse(localStorage.getItem(prefix+key));
-      if(obj?.version===1 && Array.isArray(obj.state?.civics)&&Array.isArray(obj.state?.traits))return obj;
-    }catch{}
-    return null;
+      const raw=localStorage.getItem(prefix+key);
+      return raw?parseSave(raw):null;
+    }catch{return null;}
+  }
+  function serialize(label){
+    const state=Object.fromEntries(fields.map(k=>[k,STATE[k]]));
+    return JSON.stringify({version:1,label,state});
   }
   function write(key,label) {
     try {
-      const state=Object.fromEntries(fields.map(k=>[k,STATE[k]]));
-      localStorage.setItem(prefix+key,JSON.stringify({version:1,label,state}));
+      localStorage.setItem(prefix+key,serialize(label));
       saveMessage=key==="auto"?"已自动保存到本机":"已保存到 "+key+" 号位";
     } catch {saveMessage="无法写入本地存储，更改仅保留在本页";}
   }
   function restore(obj) {
     if(!obj)return;
-    const s=obj.state;
-    for(const key of fields)if(Object.hasOwn(s,key)) STATE[key]=s[key];
-    if(s.campaign)STATE.campaign={...C.defaults(STATE),...s.campaign};
+    for(const key of fields)STATE[key]=obj.state[key];
+  }
+  function loadPlan(obj){
+    restore(obj);civicSlot=-1;lastName=obj.label;searchText="";
+    syncEnvInputs();renderSimulator();render();
+  }
+  function exportPlan(){
+    const raw=serialize(lastName.trim()||title(STATE));
+    const url=URL.createObjectURL(new Blob([raw],{type:"application/json;charset=utf-8"}));
+    const link=document.createElement("a");
+    link.href=url;link.download="实战推演-"+plan().year+".json";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  async function importPlan(input){
+    const file=input.files[0];
+    if(!file)return;
+    input.value="";
+    let obj;
+    try{obj=parseSave(await file.text(),true);}
+    catch(e){showToast("导入失败："+e.message);return;}
+    loadPlan(obj);
+    showToast("已导入方案，手动档位保持不变");
   }
   function restoreAuto(){restore(read("auto"));}
   function flush(){
@@ -68,7 +166,7 @@ const CampaignUI=(()=>{
   function num(key,label,min=0,max=100000,step=1,optional=false) {
     return `<label>${esc(label)}<input data-key="${esc(key)}" type="number" min="${min}" max="${max}" step="${step}" ${optional?'data-date="1" placeholder="未解锁"':""} value="${optional&&!value(key)?"":esc(value(key))}"></label>`;
   }
-  const year=(k,t)=>num(k,t,2200,2350);
+  const year=(k,t)=>num(k,t,k==="end"?plan().war+1:2200,k==="war"?2349:2350);
   const date=(k,t)=>num(k,t,2200,2350,1,true);
   function select(key,label,opts){
     return `<label>${esc(label)}<select data-key="${esc(key)}">${Object.entries(opts).map(([k,v])=>`<option value="${esc(k)}" ${String(value(key))===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label>`;
@@ -222,7 +320,7 @@ const CampaignUI=(()=>{
         row("余额 / 月净额",n(r.unityStock)+" / "+signed(r.eco.unity))+
         row("额外月费",n(r.unityFee))+
         (r.paying?row("已购买 / 下一项约需",r.bought+" / "+Math.ceil(r.nextCost)):"")+
-        tip("添加传统后，本次推演所有传统改按计划扣费，忽略手填传统年份。先采纳再买节点。检查至高树的节点前置，其他树内顺序由你按游戏面板确认。移除全部传统操作可恢复年份模式。")+
+        tip("添加传统后，所有传统改按计划扣费，忽略手填年份。先采纳再买节点，各树按游戏脚本检查前置。条件未知时可安排购买，暂不计入加成。移除全部传统操作可恢复年份模式。")+
         btn("page:3","核对解锁"))+
       (p.reference==="clone"?card("水生克隆样本的假设",tip("单局 4.6.2，存档列出 8 个模组。2201.07 卖 500 矿、买 500 食物的均价由交易前后余额估算。农业按增加 200 岗位后的产出差校准，凝聚力新增月费的起始月取估计值。")+
         tip("2203.09 以 3 艘假想护卫舰作为遭遇目标。地点、航程和出航维护可在舰队页与总览修改。实测只确认我方 6 艘已下水、第 7 艘在建，战损仍待战报核对。"),true):"");
@@ -395,8 +493,9 @@ const CampaignUI=(()=>{
       const obj=read(i);
       controls.push(`<div class="cp-slot"><span>${i} · ${esc(obj?.label||"空位")}</span>${obj?btn("load:"+i,"读取"):""}${btn("save:"+i,obj?"覆盖":"保存")}</div>`);
       if(obj?.state.campaign) {
-        const other={...C.defaults(obj.state),...obj.state.campaign};
-        for(const key of ["year","month","war","warMonth","end","travel","weights","target","enemy","count","shield","armor","hp","evade","dps","range","pd","tracking","accuracy","warZone","goal","claims","claimCost"])other[key]=p[key];
+        const other=obj.state.campaign;
+        for(const key of ["year","month","war","warMonth","end","travel","target","enemy","count","shield","armor","hp","evade","dps","range","pd","tracking","accuracy","warZone","goal","claims","claimCost"])other[key]=p[key];
+        other.weights=[...p.weights];
         addResult(i+" · "+obj.label,C.run(obj.state,other));
       }
     }
@@ -406,6 +505,8 @@ const CampaignUI=(()=>{
         tip("同类可替换理念按资料顺序抽取最多 12 个，排除未通过条件检查和无相关数值的候选，按本次权重展示前 5 项。新议员默认未就任，保留原有资源和岗位，未计特殊事件。")+
         (options.length?variants(r,options):civicSlot>=0?tip("没有可确认的候选。"):""),true):"")+
       card("本地存档",`<label>方案名称<input id="cpName" maxlength="28" placeholder="${esc(title(STATE))}" value="${esc(lastName)}"></label>${controls.join("")}`+
+        `<div class="cp-actions">${btn("export","导出 JSON")}${btn("import","导入 JSON")}<input type="file" id="cpFile" accept=".json,application/json" hidden></div>`+
+        tip("JSON 包含帝国构筑和推演计划。导入会替换当前草稿，保留手动档位。")+
         tip("当前草稿自动保存在本机浏览器。分享链接仍仅包含原构筑，四个手动档位彼此独立。"))+
       card("评分侧重",select("preset","选择预设",{rush:"早战",growth:"运营",science:"科研",custom:"自定义"})+
         wrap(dimensions.map((v,i)=>num("weights:"+i,v+"权重",0,100)).join(""))+
@@ -437,7 +538,11 @@ const CampaignUI=(()=>{
         val=el.dataset.date&&!val?0:Math.max(+el.min,Math.min(+el.max,Number(val)||0));
         if(el.step==="1"||!el.step)val=Math.round(val);
       } else if(typeof value(key)==="number")val=Number(val);
-      if(root==="war"&&p.end>p.war)p.end=Math.min(2350,val+p.end-p.war);
+      if(root==="war"){
+        val=Math.min(2349,val);
+        p.end=Math.min(2350,val+Math.max(1,p.end-p.war));
+      }
+      if(root==="end")val=Math.max(p.war+1,val);
       if(field!==undefined)p[root][sub][field]=val;
       else if(sub===undefined)p[root]=val;
       else p[root][sub]=val;
@@ -455,6 +560,8 @@ const CampaignUI=(()=>{
   function action(op){
     const [kind,id]=op.split(":");
     const p=plan();
+    if(kind==="export")return exportPlan();
+    if(kind==="import")return $("#cpFile").click();
     if(kind==="page"){page=+id;civicSlot=-1;}
     if(kind==="swap")civicSlot=civicSlot===+id?-1:+id;
     if(kind==="year"){p.year=+id;p.month=1;}
@@ -504,8 +611,7 @@ const CampaignUI=(()=>{
     if(kind==="load"){
       const obj=read(id);
       if(!obj)return;
-      restore(obj);civicSlot=-1;lastName=obj.label;searchText="";
-      syncEnvInputs();renderSimulator();
+      return loadPlan(obj);
     }
     render();queueSave();
   }
@@ -521,7 +627,7 @@ const CampaignUI=(()=>{
       if(e.target.id==="cpSearch"){searchText=e.target.value;$("#cpMatches").innerHTML=techSearch();}
       if(e.target.type==="range")host.querySelector(".cp-head h2").textContent=e.target.value+" 年 · 松开更新";
     });
-    host.addEventListener("change",e=>edit(e.target));
+    host.addEventListener("change",e=>e.target.id==="cpFile"?importPlan(e.target):edit(e.target));
     window.addEventListener?.("pagehide",flush);
   }
   return {open,restoreAuto,queueSave,bind,render};

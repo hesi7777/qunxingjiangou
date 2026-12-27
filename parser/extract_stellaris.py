@@ -569,6 +569,7 @@ def extract_traditions(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any
     tdir = game_dir / "common" / "traditions"
     cdir = game_dir / "common" / "tradition_categories"
     trad_map: Dict[str, Dict[str, Any]] = {}
+    node_conditions = {}
     if tdir.exists():
         for path in sorted(tdir.glob("*.txt")):
             if "README" in path.name.upper():
@@ -604,6 +605,10 @@ def extract_traditions(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any
                     "swaps": swaps,
                     "source": f"common/traditions/{path.name}",
                 }
+                # 沿用条件树结构，保留重复的 has_tradition、分支和未建模的触发器。
+                possible = _cond(block.get_first("possible"))
+                if possible:
+                    node_conditions[tid] = possible
 
     out: List[Dict[str, Any]] = []
     name_overrides = {
@@ -630,6 +635,9 @@ def extract_traditions(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any
                 adopt_obj = trad_map.get(adopt_id) if isinstance(adopt_id, str) else None
                 finish_obj = trad_map.get(finish_id) if isinstance(finish_id, str) else None
                 sub_objs = [trad_map[x] for x in trads_ids if x in trad_map]
+                for node in sub_objs:
+                    if node["id"] in node_conditions:
+                        node["possible"] = node_conditions[node["id"]]
 
                 desc_val = block.get_first("desc")
                 if isinstance(desc_val, Block):

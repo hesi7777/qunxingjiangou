@@ -2,6 +2,7 @@
 import argparse
 import csv
 import hashlib
+import io
 import re
 import stat
 import time
@@ -207,29 +208,54 @@ def read_save(path, seen, source):
     return data
 
 
-def export(folder, name, data):
+def csv_bytes(data):
     if not data:
-        return
+        return None
     columns = list(dict.fromkeys(k for r in data for k in r))
-    with (folder / name).open("x", newline="", encoding="utf-8-sig") as out:
+    with io.StringIO(newline="") as out:
         writer = csv.DictWriter(out, fieldnames=columns)
         writer.writeheader()
         for row in data:
             writer.writerow({k: "'" + v if isinstance(v, str) and v.startswith(("=", "+", "@", "-", "\t")) else v
                              for k, v in row.items()})
+        return out.getvalue().encode("utf-8-sig")
+
+
+def write_snapshot(root, tables, force):
+    # 空表沿用旧格式，不生成对应文件。双方均缺表才视为相同。
+    if not force and root.is_dir():
+        latest = max((d for d in root.iterdir() if re.fullmatch(r"\d{8}-\d{6}-\d{6}", d.name)
+                      and d.is_dir() and plain(d)), default=None)
+        if latest:
+            for name, content in tables.items():
+                path = latest / name
+                if (path.read_bytes() if path.is_file() else None) != content:
+                    break
+            else:
+                print("与最新快照的 CSV 内容完全一致，跳过重复写入。使用 --force 可强制生成新快照。")
+                return latest
+    folder = root / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    folder.mkdir(parents=True, exist_ok=False)
+    for name, content in tables.items():
+        if content is not None:
+            (folder / name).write_bytes(content)
+    return folder
 
 
 def main():
     ap = argparse.ArgumentParser(description="批量读取群星 v4.6.2 存档，在项目 measurements 下生成独立的 CSV 快照。")
     ap.add_argument("saves", type=Path, nargs="*", help="本地 .sav、战役文件夹或 save games 目录")
     ap.add_argument("--steam-userdata", type=Path, help="可选，额外读取此目录下 281990 的本地云存档副本")
+    ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[1] / "measurements",
+                    help="快照根目录，每次写入独立的时间戳子目录")
+    ap.add_argument("--force", action="store_true", help="即使与最新快照完全相同也生成新目录")
     args = ap.parse_args()
     start = time.perf_counter()
     folders = args.saves or [Path.home() / "Documents" / "Paradox Interactive" / "Stellaris" / "save games"]
     sources = [(p, "local") for p in folders]
     if args.steam_userdata:
         sources.extend((d / "281990" / "remote" / "save games", "steam")
-                       for d in args.steam_userdata.iterdir() if d.is_dir() and plain(d))
+                       for d in sorted(args.steam_userdata.iterdir()) if d.is_dir() and plain(d))
     seen, skipped = set(), Counter()
     countries, ships, battles = [], [], []
     for folder, source in sources:
@@ -248,11 +274,8 @@ def main():
     if not seen:
         ap.error(f"没有可解析的存档。跳过 {dict(skipped)}")
     countries.sort(key=lambda r: (r["seed"], r["date"], int(r["country"])))
-    folder = Path(__file__).resolve().parents[1] / "measurements" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    folder.mkdir(parents=True, exist_ok=False)
-    export(folder, "empires.csv", countries)
-    export(folder, "ships.csv", ships)
-    export(folder, "battles.csv", battles)
+    tables = {"empires.csv": csv_bytes(countries), "ships.csv": csv_bytes(ships), "battles.csv": csv_bytes(battles)}
+    folder = write_snapshot(args.out, tables, args.force)
     print(f"{len(seen)} saves, {len(set(r['seed'] for r in countries))} seeds, {len(countries)} empire snapshots, "
           f"{len(ships)} player ship snapshots, {len(battles)} battle rows, {time.perf_counter()-start:.2f}s")
     print(f"Skipped {dict(skipped)}")
