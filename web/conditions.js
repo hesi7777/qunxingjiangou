@@ -96,8 +96,11 @@ function buildEvalHelpers(ctx) {
     for (const cid of trads) {
       const cat = DB.traditions.find((x) => x.id === cid);
       if (!cat) continue;
-      if (cat.adopt?.id === trId || cat.finish?.id === trId) return true;
-      if (cat.traditions?.some((s) => s.id === trId)) return true;
+      if (cat.adopt?.id === trId) return true;
+      const learned = ctx.traditionNodes?.[cid];
+      const has = s => !learned || learned.includes(s.id);
+      if (cat.finish?.id === trId && cat.traditions?.every(has)) return true;
+      if (cat.traditions?.some((s) => s.id === trId && has(s))) return true;
     }
     return false;
   };
@@ -278,6 +281,15 @@ function evalConditionTri(node, ctx, scope = null, helpers = null) {
       const hit = ctx.origin === v;
       status = hit ? "true" : "false";
       if (!hit) itemReasons = [`需要 ${lookupName("origin", v)}`];
+    } else if (k === "always" && (v === "yes" || v === "no")) {
+      status = v === "yes" ? "true" : "false";
+      if (status === "false") itemReasons = ["条件恒为否"];
+    } else if (k === "has_technology" && typeof v === "string" && ctx.knownTech) {
+      status = ctx.knownTech.has(v) ? "true" : "false";
+      if (status === "false") itemReasons = ["需要科技 " + lookupName("tech", v)];
+    } else if (k === "is_at_war" && typeof ctx.atWar === "boolean" && (v === "yes" || v === "no")) {
+      status = ctx.atWar === (v === "yes") ? "true" : "false";
+      if (status === "false") itemReasons = [ctx.atWar ? "需要和平" : "需要交战"];
     } else if (k === "has_ascension_perk" && typeof v === "string") {
       const hit = (ctx.ascensionPerks || []).includes(v);
       status = hit ? "true" : "false";
@@ -335,8 +347,9 @@ function evalConditionTri(node, ctx, scope = null, helpers = null) {
       }
     } else if ((k.endsWith("_dlc") || k === "host_has_dlc" || k === "has_nemesis") && (v === "yes" || v === "no")) {
       // 默认按全 DLC 静态构筑环境评估
-      status = v === "yes" ? "true" : "false";
-      if (status === "false") itemReasons = ["仅限无对应 DLC 环境"];
+      const owned = !ctx.disabledDlc?.includes(k);
+      status = (v === "yes") === owned ? "true" : "false";
+      if (status === "false") itemReasons = [owned ? "仅限无对应 DLC 环境" : "未启用 " + k];
     } else {
       status = "unknown";
       itemUnknowns = [k];

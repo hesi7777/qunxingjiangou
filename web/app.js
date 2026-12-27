@@ -164,7 +164,8 @@ const createDefaultState = () => ({
   onlyValidTrads: false,
   onlyValidPerks: false,
   ascensionTheory: false,
-  councilorLevel: 10,
+  councilorLevel: 0,
+  campaign: null,
   env: {
     citadel: false,
     ringworld: false,
@@ -2124,7 +2125,7 @@ function renderFleetPreview() {
       ...(isFaunaHull && hull.armor ? [{ label: "天生装甲", value: String(hull.armor), cls: "good" }] : []),
       { label: "速度", value: String(hull.speed), cls: "good" },
       { label: "闪避", value: `${hull.evasion}%`, cls: "good" },
-      { label: "舰队占用", value: `${hull.slotSize}`, cls: "bad" },
+      ...Campaign.hullMetrics(hull),
     ];
     if (isFaunaHull) {
       metrics.push({ label: "变异槽", value: `${hull.mutationSlots || 6} × ${MUTATION_SIZE_LABELS[hull.mutationSize] || hull.mutationSize}`, cls: "good" });
@@ -2340,7 +2341,7 @@ function renderShipyard() {
         { label: "天生装甲", value: String(hull.armor || 0) },
         { label: "闪避", value: `${hull.evasion}%` },
         { label: "速度", value: String(hull.speed) },
-        { label: "舰队占用", value: `${hull.slotSize} 格` },
+        ...Campaign.hullMetrics(hull),
         { label: "变异槽缩放", value: `${hull.mutationSlots || 6}槽 × ${MUTATION_SIZE_LABELS[hull.mutationSize] || hull.mutationSize}` },
         { label: "克隆造价", value: formatFaunaCost(hull.cloneCost) },
       ]
@@ -2354,7 +2355,7 @@ function renderShipyard() {
             { label: "舰体值", value: String(hull.hp) },
             { label: "闪避", value: `${hull.evasion}%` },
             { label: "速度", value: String(hull.speed) },
-            { label: "舰队占用", value: `${hull.slotSize} 格` },
+            ...Campaign.hullMetrics(hull),
             { label: "可用槽位", value: sizes || "—" },
             { label: "舰段", value: sections || "—" },
           ]
@@ -3577,14 +3578,14 @@ function getUsedEthicPoints() {
   }, 0);
 }
 
-// ================= 推荐流派模板（v4.6.2 源码校验 0 冲突 · S 级精选） =================
+// ================= 推荐流派模板（静态成型方案与开局路线） =================
 const BUILD_TEMPLATES = [
   {
     id: "clone_catalytic_rush",
-    name: "【早战霸主 · 首推】克隆水生 · 催化熔炉",
-    tag: "T0 军国早战",
+    name: "【早战转型】克隆水生 · 催化熔炉",
+    tag: "军国早战 → 巡洋舰",
     featured: true,
-    summary: "克隆大军 15 年满人口 + 催化技师 3.75 基础合金 + 备战/熔炉/指挥三信条（爆船不断科研，射速 +73% / 容量 +70%），配旋风导弹巡洋舰。",
+    summary: "开局以食物供给催化技师，用护卫舰扩军。成型方案含第三理念、三信条、五棵传统和旋风导弹巡洋舰。实战推演可分别设定解锁时间。",
     state: {
       speciesClass: "HUM", species: "BIOLOGICAL", shipCategory: "default", yardCategory: "default",
       habitability: "trait_pc_ocean_preference",
@@ -3608,7 +3609,7 @@ const BUILD_TEMPLATES = [
     name: "【总体战早战】噬杀蜂群 · 生物舰海",
     tag: "无外交平推",
     featured: false,
-    summary: "始祖蜂巢 + 噬杀蜂群（造舰费 -25% / 船体 +25% / 容量 +33%）+ 有机再加工，配生物旋风导弹先驱舰。",
+    summary: "始祖蜂巢与有机再加工需要平衡食物和合金。开局推演使用颚蚁，成型方案为生物旋风导弹孵后。",
     state: {
       speciesClass: "ART", species: "BIOLOGICAL", shipCategory: "bio_ship", yardCategory: "bio_ship",
       habitability: "trait_pc_continental_preference",
@@ -3693,6 +3694,7 @@ const BUILD_TEMPLATES = [
 ];
 
 // 只在模板选择变化时更新侧栏，普通编辑保留展开状态和焦点。
+BUILD_TEMPLATES.push(...Campaign.extraTemplates(BUILD_TEMPLATES));
 const TEMPLATE_SIGNS = {
   clone_catalytic_rush: "M3 19 12 3l9 16-9-5-9 5Zm9-10v5M8 20l4-2 4 2",
   devouring_bio_swarm: "M3 4q0 8 9 16Q21 12 21 4l-6 6-3-6-3 6-6-6Zm6 6 3 5 3-5",
@@ -3717,12 +3719,13 @@ function renderBuildTemplates() {
     const open = expanded.has(tpl.id) || (firstRender && tpl.featured);
     return `<details class="tpl-card ${active ? "selected" : ""}" data-template="${tpl.id}" ${open ? "open" : ""}>
       <summary class="tpl-head">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TEMPLATE_SIGNS[tpl.id]}"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TEMPLATE_SIGNS[tpl.id] || "M12 2 3 21l9-5 9 5z"}"/></svg>
         <span class="tpl-title">${escapeHtml(tpl.name.replace(/^【.*?】/, ""))}<small>${active ? "已套用 · " : ""}${escapeHtml(tpl.tag)}</small></span>
       </summary>
       <div class="tpl-summary">${escapeHtml(tpl.summary)}</div>
       <div class="tpl-actions">
         <button type="button" class="btn btn-sm ${active || tpl.featured ? "btn-primary" : ""}" data-apply-tpl="${tpl.id}">${active ? "已套用" : "一键套用"}</button>
+        <button type="button" class="btn btn-sm" data-apply-tpl="${tpl.id}" data-tpl-jump="campaign">开局推演</button>
         <button type="button" class="btn btn-sm" data-apply-tpl="${tpl.id}" data-tpl-jump="late">套用并查看强度</button>
         ${shipJump ? `<button type="button" class="btn btn-sm" data-apply-tpl="${tpl.id}" data-tpl-jump="ships">套用并查看配装</button>` : ""}
       </div>
@@ -3743,7 +3746,9 @@ function applyBuildTemplate(tplId, jumpView = "") {
   if (!s.habitability) applyOriginHabitability(STATE);
   syncEnvInputs();
   renderSimulator();
-  if (jumpView === "late") {
+  if (jumpView === "campaign") {
+    activateView("campaign");
+  } else if (jumpView === "late") {
     activateView("late");
     window.scrollTo({ top: 0, behavior: "instant" });
   } else if (jumpView === "ships") {
@@ -4198,7 +4203,9 @@ function resolveTraditionPartMods(part, ctx = STATE) {
 
 function getTraditionEffectiveMods(tr, ctx = STATE) {
   const out = {};
-  const parts = [tr.adopt, ...(tr.traditions || []), tr.finish].filter(Boolean);
+  const nodes = ctx.traditionNodes?.[tr.id];
+  const active = (tr.traditions || []).filter(t => !nodes || nodes.includes(t.id));
+  const parts = [tr.adopt, ...active, active.length === tr.traditions?.length && tr.finish].filter(Boolean);
   for (const part of parts) {
     const mods = resolveTraditionPartMods(part, ctx);
     for (const [k, v] of Object.entries(mods)) {
@@ -4471,6 +4478,7 @@ function renderSelectedChips() {
 }
 
 function renderSummary(maxCivics, usedPoints) {
+  CampaignUI.queueSave();
   const hasEmpireCore =
     Boolean(STATE.authority) ||
     STATE.ethics.length > 0 ||
@@ -4725,7 +4733,7 @@ function renderSummary(maxCivics, usedPoints) {
     if (c.effect_desc) {
       effectsHtml.push(`<div class="effect-box"><strong>理念 · ${escapeHtml(c.name)}</strong>${escapeHtml(c.effect_desc)}</div>`);
     }
-    if (c.councilor_id && DB.councilors[c.councilor_id]) {
+    if (STATE.councilorLevel > 0 && c.councilor_id && DB.councilors[c.councilor_id]) {
       const co = DB.councilors[c.councilor_id];
       addMods(co.modifiers_per_level, STATE.councilorLevel);
       const modsTxt = Object.entries(co.modifiers_per_level || {})
@@ -4847,7 +4855,7 @@ function renderSummary(maxCivics, usedPoints) {
 
   $("#councilorOutput").innerHTML = councilorsHtml.length
     ? councilorsHtml.join("")
-    : `<div class="hint">当前所选理念无专属议会职位。</div>`;
+    : `<div class="hint">${STATE.councilorLevel ? "当前所选理念无专属议会职位。" : "未计议员加成。可在实战推演中逐席设置就任年份与职级。"}</div>`;
 
   const modRows = Object.entries(totalMods)
     .filter(([, v]) => Math.abs(v) > 1e-6)
@@ -5262,10 +5270,10 @@ function decodeShareHash(raw) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-function tryLoadFromHash() {
-  if (!location.hash.startsWith("#build=")) return;
+function tryLoadFromHash(hash = location.hash) {
+  if (!hash.startsWith("#build=")) return;
   try {
-    const p = decodeShareHash(decodeURIComponent(location.hash.slice(7)));
+    const p = decodeShareHash(decodeURIComponent(hash.slice(7)));
     if (p.a) STATE.authority = p.a;
     if (p.sc) {
       STATE.speciesClass = p.sc;
@@ -5308,7 +5316,7 @@ function tryLoadFromHash() {
     if (Array.isArray(p.tr)) STATE.traditions = p.tr;
     if (Array.isArray(p.ap)) STATE.ascensionPerks = p.ap;
     if (p.at !== undefined) STATE.ascensionTheory = Boolean(p.at);
-    if (Number.isFinite(p.cl)) STATE.councilorLevel = Math.min(10, Math.max(1, Number(p.cl)));
+    if (Number.isFinite(p.cl)) STATE.councilorLevel = Math.min(10, Math.max(0, Number(p.cl)));
     if (p.env && typeof p.env === "object") {
       STATE.env = {
         citadel: Boolean(p.env.citadel),
@@ -5327,7 +5335,7 @@ function tryLoadFromHash() {
 let viewRequest = 0;
 async function loadViewData(view, files, render) {
   const request = ++viewRequest;
-  const notice = $(view === "ships" ? "#shipLoadError" : "#codexLoadError");
+  const notice = $(view === "campaign" ? "#campaignLoadError" : view === "ships" ? "#shipLoadError" : "#codexLoadError");
   notice.hidden = true;
   render();
   if (files.every(isDataReady)) return;
@@ -5368,9 +5376,10 @@ function activateView(view) {
   const subtabs = $("#simSubTabs");
   if (subtabs) subtabs.classList.toggle("hidden", view !== "setup");
   const selBar = $("#selectedBar");
-  if (selBar) selBar.hidden = view === "codex";
+  if (selBar) selBar.hidden = view === "codex" || view === "campaign";
   if (view !== STATE.activeView) window.scrollTo({ top: 0, behavior: "instant" });
   STATE.activeView = view;
+  if (view === "campaign") CampaignUI.open(!STATE.campaign);
   if (view === "codex") {
     openCodexCategory();
   }
@@ -6087,6 +6096,7 @@ function bindEvents() {
     codexCatsSig = null;
     if (STATE.activeView === "codex") openCodexCategory();
     if (STATE.activeView === "ships") openShipyard();
+    if (STATE.activeView === "campaign") CampaignUI.open(true);
     showToast("已重置构筑");
   };
   const doCopyConsole = async () => {
@@ -6322,10 +6332,12 @@ async function init() {
     // 隐私模式下仍可使用默认主题。
   }
   updateThemeIcon();
-  tryLoadFromHash();
+  if (location.hash.startsWith("#build=")) tryLoadFromHash();
+  else CampaignUI.restoreAuto();
   coreReadyPromise = loadAllData();
   await coreReadyPromise;
   bindEvents();
+  CampaignUI.bind();
   syncEnvInputs();
   renderSimulator();
 }

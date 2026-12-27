@@ -1,6 +1,7 @@
 // ================= 流派强度四维诊断 =================
 function sumMods(totalMods, keys) {
-  return keys.reduce((acc, key) => acc + (totalMods[key] || 0), 0);
+  // 将固定舰容换算为相对 50 点基准的比例，避免固定点数压倒百分比。
+  return keys.reduce((acc, key) => acc + (totalMods[key] || 0) / (key === "country_naval_cap_add" ? 50 : 1), 0);
 }
 
 // ===== 4.6「北冕座」社区定性评级口径 =====
@@ -162,6 +163,8 @@ function scoreBuild(totalMods, warnings, { ctx, speciesTraits, hasWeapon, format
     ],
     "舰队征服": [
       "ship_weapon_damage",
+      "ship_fire_rate_mult",
+      "starbase_shipyard_build_speed_mult",
       "country_naval_cap_mult",
       "country_naval_cap_add",
       "ship_speed_mult",

@@ -28,7 +28,7 @@ async function test(){
     check(expandedChoices.has(key),'missing state '+key);
     detail.querySelector('summary').click();
   };
-  for(const view of ['setup','mid','ships','late','codex']){
+  for(const view of ['setup','mid','ships','late','codex','campaign']){
     press('[data-view="'+view+'"]');
     const shown=all('.view.active .collapsible-card');
     if(view==='mid'||view==='late')press('#themeToggle');
@@ -54,6 +54,87 @@ async function test(){
       stats.push(key);
     }
     check(document.documentElement.scrollWidth<=innerWidth,view+' overflow');
+    if(view==='campaign'){
+      for(let i=0;i<250&&!q('.cp-plot');i++)await new Promise(r=>setTimeout(r,30));
+      const cmd=key=>press('[data-cp="'+key+'"]');
+      const change=(key,val)=>{
+        const el=q('[data-key="'+key+'"]');
+        el.value=String(val);
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      };
+      check(visible(q('.cp-plot')),'campaign chart');
+      cmd('year:2210');
+      check(STATE.campaign.year===2210,'campaign year');
+      for(let i=1;i<=4;i++){
+        cmd('page:'+i);
+        check(visible(q('.cp-card'))&&document.documentElement.scrollWidth<=innerWidth,'campaign page '+i);
+        check(!/NaN|undefined|Infinity/.test(q('#campaignPanel').textContent),'campaign numbers '+i);
+        if(i===1)change('a',1234);
+        if(i===2)change('enemy','armor');
+        if(i===3){
+          cmd('tech:tech_destroyers');
+          change('ideology',2205);
+          change('level2',2208);
+          change('unlock:tenet_readiness',2207);
+          change('unlock:tradition_supremacy',2203);
+          change('unlock:tr_supremacy_master_shipwrights',2204);
+        }
+        if(i===4){
+          cmd('swap:0');
+          check(all('.cp-scroll').length>=2,'civic comparison');
+        }
+      }
+      cmd('save:1');
+      cmd('year:2220');
+      cmd('load:1');
+      check(STATE.campaign.a===1234&&STATE.campaign.armor===400&&STATE.campaign.tech.tech_destroyers===2210&&STATE.campaign.year===2210,'campaign restore');
+      const snapshot=Campaign.stage(STATE,STATE.campaign,2210);
+      check(snapshot.ctx.tenetTier===2&&snapshot.ctx.tenets.includes('tenet_readiness'),'ideology timeline');
+      check(snapshot.ctx.traditionNodes.tradition_supremacy?.length===1,'partial tradition');
+      cmd('page:0');
+      cmd('sample');
+      check(STATE.activeTemplateId==='clone_catalytic_rush'&&STATE.campaign.year===2201,'clone measurement route');
+      check(q('.cp-strip').textContent.includes('20 / 58')&&q('.cp-strip').textContent.includes('贸易'),'clone fleet and trade');
+      check(document.documentElement.scrollWidth<=innerWidth,'clone campaign width');
+      cmd('replay');
+      check(STATE.campaign.month===9&&q('.cp-strip').textContent.includes('30 / 78'),'replay snapshot');
+      cmd('jump:720');
+      check(q('#campaignPanel').textContent.includes('370.91')&&q('#campaignPanel').textContent.includes('370.87'),'save comparison');
+      cmd('jump:1320');
+      cmd('step:-1');
+      check(STATE.campaign.month===8,'monthly navigation');
+      cmd('step:1');
+      cmd('page:5');
+      check(all('.cp-order').length===9&&document.documentElement.scrollWidth<=innerWidth,'orders layout');
+      check(q('#campaignPanel').textContent.includes('造船大师'),'paid traditions');
+      change('actions:2:qty',400);
+      check(STATE.campaign.actions[2].qty===400,'edit purchase');
+      cmd('add:ships');
+      cmd('up:9');
+      check(STATE.campaign.actions[8].start===1,'same month reorder');
+      cmd('drop:8');
+      check(STATE.campaign.actions.length===9,'remove order');
+      cmd('add:fieldIncome');
+      change('actions:9:area','engineering');
+      check(STATE.campaign.actions[9].area==='engineering','station research');
+      cmd('drop:9');
+      cmd('page:3');
+      check(all('.cp-project').length===3&&document.documentElement.scrollWidth<=innerWidth,'research lanes');
+      cmd('research:tech_destroyers');
+      cmd('promote:tech_destroyers');
+      check(STATE.campaign.projects[0]==='tech_destroyers','priority');
+      cmd('cancel:tech_destroyers');
+      cmd('page:2');
+      check(q('#campaignPanel').textContent.includes('2203.10.23'),'prepaid ship ETA');
+      cmd('page:0');
+      cmd('template:terminator');
+      check(STATE.activeTemplateId==='terminator'&&visible(q('.cp-plot')),'campaign template');
+      window.dispatchEvent(new Event('pagehide'));
+      STATE.activeTemplateId='';
+      CampaignUI.restoreAuto();
+      check(STATE.activeTemplateId==='terminator','autosave');
+      check(document.documentElement.scrollWidth<=innerWidth,'campaign after restore');
+    }
     if(view==='late'){
       press('#baselineNote summary');
       check(q('#baselineNote').open,'baseline');
@@ -135,7 +216,7 @@ const server=http.createServer((req,res)=>{
     if(w<600){res.end('<title>pending</title><body style="margin:0"><iframe style="border:0" width="'+w+'" height="900" src="/frame"></iframe>');return;}
   }
   const name=url.pathname==='/'||url.pathname==='/frame'?'index.html':url.pathname.slice(1);
-  if(!/^(index\.html|style\.css|(?:conditions|strength|app)\.js|data\/\w+\.json)$/.test(name)){res.writeHead(404);res.end();return;}
+  if(!/^(index\.html|style\.css|(?:conditions|strength|campaign|campaign-ui|app)\.js|data\/\w+\.json)$/.test(name)){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',({'html':'text/html','css':'text/css','js':'application/javascript','json':'application/json'})[name.split('.').pop()]+'; charset=utf-8');
   let src=fs.readFileSync(path.join(root,name),'utf8');
   if(name==='index.html'){

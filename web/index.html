@@ -9,11 +9,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="云群星构筑器" />
   <title>云群星构筑器 · Stellaris Codex &amp; Build Simulator</title>
-  <link rel="stylesheet" href="./style.css?v=788c0e4796da44e6" />
+  <link rel="stylesheet" href="./style.css?v=c26867069c3e69f9" />
   <script>
     // 首屏 CORE 数据预取：与 style.css / app.js 并行发起，省 1 个网络 RTT。
     // 列表必须与 app.js 的 CORE_FILES 一致（门禁断言校验）；不一致时 app.js 自动回退到普通加载。
-    window.__assetVer = "fd7ce636028352e2";
+    window.__assetVer = "ddf27124fd4e48f1";
     window.__coreFiles = [
       "meta", "authorities", "ethics", "origins", "civics", "councilors", "edicts",
       "ascension_perks", "traditions", "tenets", "species_classes", "species_traits",
@@ -59,6 +59,7 @@
 
       <nav class="nav-tabs" role="tablist" aria-label="主功能切换">
         <button class="nav-tab active" data-view="setup" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5z M3 12l9 5 9-5M3 16l9 5 9-5"/></svg>开局前设定</button>
+        <button class="nav-tab" data-view="campaign" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 21l9-5 9 5zM12 9v7"/></svg>实战推演</button>
         <button class="nav-tab" data-view="mid" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5m0 14h18M6 14l5-6 4 4 6-8m-5 0h5v5"/></svg>游戏中期</button>
         <button class="nav-tab" data-view="late" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h4v10H4zm6 0V4h4v16h-4zm6 0V8h4v12h-4z"/></svg>游戏后期</button>
         <button class="nav-tab" data-view="ships" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 20l9-4 9 4zM12 8v8"/></svg>舰船</button>
@@ -107,12 +108,12 @@
           <button type="button" class="card-head" data-collapse-trigger="buildTemplates" aria-controls="panel-buildTemplates" aria-expanded="true">
             <span class="card-heading">推荐流派</span>
             <span class="card-head-tools">
-              <span class="badge badge-ok" id="activeTemplateBadge">5 套 v4.6.2 精选</span>
+              <span class="badge badge-ok" id="activeTemplateBadge">10 套 v4.6.2 精选</span>
               <span class="collapse-indicator" aria-hidden="true">收起 ▴</span>
             </span>
           </button>
           <div id="panel-buildTemplates" class="card-collapse-body">
-            <p class="hint">展开查看构筑思路，套用后将替换当前配置。</p>
+            <p class="hint">套用会替换当前配置。选「开局推演」按月安排交易、研究和第一仗，选「查看强度」预览整套构筑。</p>
             <div id="buildTemplatesGrid" class="template-grid"></div>
           </div>
         </div>
@@ -440,7 +441,11 @@
       </div>
     </section>
 
-    <!-- ================= 模块 2：游戏中期 ================= -->
+    <!-- 按月结算的独立实战推演 -->
+    <section id="view-campaign" class="view">
+      <div id="campaignLoadError" class="card" hidden><span></span> <button type="button" class="btn btn-sm">重试</button></div>
+      <div id="campaignPanel"></div>
+    </section>
     <section id="view-mid" class="view">
       <div class="module-wrap">
         <div class="phase-banner" data-phase-banner="mid"><strong>游戏中期</strong><span>叠加环境、银河议会决议与巨构/遗物加成，导出指令并分享构筑</span></div>
@@ -544,7 +549,7 @@
 
             <!-- 流派强度四维诊断 -->
             <div class="sub-section">
-              <h3>流派强度诊断</h3>
+              <h3>成型预览 · 流派强度诊断</h3>
               <div id="strengthDiagnosis" class="diagnosis-list"></div>
               <details class="baseline-note" id="baselineNote">
                 <summary class="baseline-head">评价基准声明（社区口径与版本说明）</summary>
@@ -578,8 +583,8 @@
               <div class="sub-head">
                 <h3>议会职位加成</h3>
                 <label class="slider-label">
-                  议员等级：<strong id="councilorLevelVal">10</strong>
-                  <input type="range" id="councilorLevel" min="1" max="10" value="10" />
+                  成型预览议员等级（0 为未就任）：<strong id="councilorLevelVal">0</strong>
+                  <input type="range" id="councilorLevel" min="0" max="10" value="0" />
                 </label>
               </div>
               <div id="councilorOutput" class="councilor-list"></div>
@@ -749,8 +754,10 @@
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./conditions.js?v=69d0aacc3d5cee3e" defer></script>
-  <script src="./strength.js?v=b9f3806476ed8ca2" defer></script>
-  <script src="./app.js?v=f276500ec855916b" defer></script>
+  <script src="./conditions.js?v=b8937a5d3ba1fed3" defer></script>
+  <script src="./strength.js?v=bea0e5bf6e15f83c" defer></script>
+  <script src="./campaign.js?v=a0aaf2b3cf30eb56" defer></script>
+  <script src="./campaign-ui.js?v=f3b082185f4d594e" defer></script>
+  <script src="./app.js?v=64fa0d546dc4f2ab" defer></script>
 </body>
 </html>
