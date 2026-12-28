@@ -4,6 +4,7 @@ const IGNORED_META_KEYS = new Set([
   "text",
   "fail_text",
   "show_if_met",
+  "show_at_empire_creation",
   "show_if_trigger_false",
   "show_trigger_if_true",
   "country_trigger",
@@ -50,6 +51,14 @@ const UNKNOWN_TRIGGER_LABELS = {
   has_necroids: "死灵种族 DLC 判定",
 };
 
+// 独立引擎通过 ctx 提供已解析的物种、母星和传统。网页继续使用原有查询函数。
+function conditionTraits(ctx) {
+  return ctx.conditionTraits ?? (typeof getAllSpeciesTraitIds === "function" ? getAllSpeciesTraitIds(ctx) : ctx.traits || []);
+}
+function conditionLabel(scope, id) {
+  return typeof lookupName === "function" ? lookupName(scope, id) : id;
+}
+
 function buildEvalHelpers(ctx) {
   const civics = ctx.civics || [];
   const ethics = ctx.ethics || [];
@@ -94,7 +103,7 @@ function buildEvalHelpers(ctx) {
 
   const hasSubTradition = (trId) => {
     for (const cid of trads) {
-      const cat = DB.traditions.find((x) => x.id === cid);
+      const cat = (ctx.conditionTrees ?? (typeof DB === "undefined" ? [] : DB.traditions)).find((x) => x.id === cid);
       if (!cat) continue;
       if (cat.adopt?.id === trId) return true;
       const learned = ctx.traditionNodes?.[cid];
@@ -126,6 +135,8 @@ const BOOL_TRIGGERS = {
   is_gestalt: (h) => [h.isGestalt, "格式塔意识"],
   is_hive_empire: (h) => [h.isHive, "蜂巢思维"],
   is_machine_empire: (h) => [h.isMachine, "机械智能"],
+  is_worker_coop_empire: (_, c) => [c.civics?.includes("civic_worker_coop") || false, "工人合作社"],
+  is_warmongers_empire: (_, c) => [c.civics?.some(id=>id==="civic_warmongers" || id==="civic_warmongers_corporate") || false, "战争贩子或战争董事会"],
   is_regular_empire: (h) => [!h.isGestalt, "常规帝国（非格式塔）"],
   is_megacorp: (h) => [h.isCorp, "企业政府"],
   is_homicidal: (h) => [h.isHomicidal, "灭绝型帝国"],
@@ -181,7 +192,7 @@ const BOOL_TRIGGERS = {
   is_galactic_custodian: () => [false, "星海监管人"],
   is_galactic_emperor: () => [false, "星海皇帝"],
   has_aquatic_trait: (_, c) => {
-    const all = getAllSpeciesTraitIds(c);
+    const all = conditionTraits(c);
     return [all.includes("trait_aquatic") || all.includes("trait_robot_aquatic"), "水生特质"];
   },
   is_infernal_empire: (_, c) => [c.speciesClass === "INF", "嗜热者种族"],
@@ -267,33 +278,33 @@ function evalConditionTri(node, ctx, scope = null, helpers = null) {
         itemUnknowns = ["value"];
       } else {
         status = hit ? "true" : "false";
-        if (!hit) itemReasons = [`需要 ${lookupName(scope, v)}`];
+        if (!hit) itemReasons = [`需要 ${conditionLabel(scope, v)}`];
       }
     } else if (k === "has_ethic" && typeof v === "string") {
       const hit = (ctx.ethics || []).includes(v);
       status = hit ? "true" : "false";
-      if (!hit) itemReasons = [`需要 ${lookupName("ethics", v)}`];
+      if (!hit) itemReasons = [`需要 ${conditionLabel("ethics", v)}`];
     } else if ((k === "has_civic" || k === "has_valid_civic") && typeof v === "string") {
       const hit = (ctx.civics || []).includes(v);
       status = hit ? "true" : "false";
-      if (!hit) itemReasons = [`需要 ${lookupName("civics", v)}`];
+      if (!hit) itemReasons = [`需要 ${conditionLabel("civics", v)}`];
     } else if (k === "has_origin" && typeof v === "string") {
       const hit = ctx.origin === v;
       status = hit ? "true" : "false";
-      if (!hit) itemReasons = [`需要 ${lookupName("origin", v)}`];
+      if (!hit) itemReasons = [`需要 ${conditionLabel("origin", v)}`];
     } else if (k === "always" && (v === "yes" || v === "no")) {
       status = v === "yes" ? "true" : "false";
       if (status === "false") itemReasons = ["条件恒为否"];
     } else if (k === "has_technology" && typeof v === "string" && ctx.knownTech) {
       status = ctx.knownTech.has(v) ? "true" : "false";
-      if (status === "false") itemReasons = ["需要科技 " + lookupName("tech", v)];
+      if (status === "false") itemReasons = ["需要科技 " + conditionLabel("tech", v)];
     } else if (k === "is_at_war" && typeof ctx.atWar === "boolean" && (v === "yes" || v === "no")) {
       status = ctx.atWar === (v === "yes") ? "true" : "false";
       if (status === "false") itemReasons = [ctx.atWar ? "需要和平" : "需要交战"];
     } else if (k === "has_ascension_perk" && typeof v === "string") {
       const hit = (ctx.ascensionPerks || []).includes(v);
       status = hit ? "true" : "false";
-      if (!hit) itemReasons = [`需要 ${lookupName("perk", v)}`];
+      if (!hit) itemReasons = [`需要 ${conditionLabel("perk", v)}`];
     } else if (k === "has_tradition" && typeof v === "string") {
       const hit = h.hasSubTradition(v);
       status = hit ? "true" : "false";
@@ -301,11 +312,11 @@ function evalConditionTri(node, ctx, scope = null, helpers = null) {
     } else if (k === "is_species_class" && typeof v === "string") {
       const hit = ctx.speciesClass === v;
       status = hit ? "true" : "false";
-      if (!hit) itemReasons = [`需要 ${lookupName("species_class", v)}`];
+      if (!hit) itemReasons = [`需要 ${conditionLabel("species_class", v)}`];
     } else if (k === "has_trait" && typeof v === "string") {
-      const hit = getAllSpeciesTraitIds(ctx).includes(v);
+      const hit = conditionTraits(ctx).includes(v);
       status = hit ? "true" : "false";
-      if (!hit) itemReasons = [`需要特质【${lookupName("trait", v)}】`];
+      if (!hit) itemReasons = [`需要特质【${conditionLabel("trait", v)}】`];
     } else if (k === "is_country_type" && typeof v === "string") {
       if (v === "default") status = "true";
       else if (v === "awakened_fallen_empire" || v === "fallen_empire") {
@@ -388,8 +399,8 @@ function matchScopeValue(scope, target, ctx) {
     return ctx.species === target;
   }
   if (scope === "species_class") return ctx.speciesClass === target;
-  if (scope === "traits") return getAllSpeciesTraitIds(ctx).includes(target);
-  if (scope === "preferred_planet_class") return getCurrentPlanetClass(ctx) === target;
+  if (scope === "traits") return conditionTraits(ctx).includes(target);
+  if (scope === "preferred_planet_class") return (ctx.planetClass ?? (typeof getCurrentPlanetClass === "function" ? getCurrentPlanetClass(ctx) : "")) === target;
   if (scope === "graphical_culture") {
     if (target === "biogenesis_01" || target === "biogenesis_02") return ctx.shipCategory === "bio_ship";
     return null; // 未建模的图形文化：交给三态求值器判为 unknown
@@ -403,14 +414,14 @@ function describeMismatch(scope, mode, subs, ctx, helpers = null) {
   const collect = (list, sc) => {
     for (const x of list) {
       if (!x || !x.k) continue;
-      if (x.k === "value") vals.push(lookupName(sc, x.v));
-      else if (x.k === "has_ascension_perk") vals.push(lookupName("perk", x.v));
-      else if (x.k === "has_civic" || x.k === "has_valid_civic") vals.push(lookupName("civics", x.v));
-      else if (x.k === "has_origin") vals.push(lookupName("origin", x.v));
-      else if (x.k === "has_ethic") vals.push(lookupName("ethics", x.v));
-      else if (x.k === "has_tradition") vals.push(lookupName("tradition", x.v));
-      else if (x.k === "is_species_class") vals.push(lookupName("species_class", x.v));
-      else if (x.k === "has_trait") vals.push(lookupName("trait", x.v));
+      if (x.k === "value") vals.push(conditionLabel(sc, x.v));
+      else if (x.k === "has_ascension_perk") vals.push(conditionLabel("perk", x.v));
+      else if (x.k === "has_civic" || x.k === "has_valid_civic") vals.push(conditionLabel("civics", x.v));
+      else if (x.k === "has_origin") vals.push(conditionLabel("origin", x.v));
+      else if (x.k === "has_ethic") vals.push(conditionLabel("ethics", x.v));
+      else if (x.k === "has_tradition") vals.push(conditionLabel("tradition", x.v));
+      else if (x.k === "is_species_class") vals.push(conditionLabel("species_class", x.v));
+      else if (x.k === "has_trait") vals.push(conditionLabel("trait", x.v));
       else if (x.k === "species_archetype" || x.k === "origin" || x.k === "ethics" || x.k === "civics" || x.k === "authority") {
         if (Array.isArray(x.v)) collect(x.v, x.k === "ethic" ? "ethics" : x.k);
       } else if ((x.k === "OR" || x.k === "AND" || x.k === "NOT" || x.k === "NOR") && Array.isArray(x.v)) {
@@ -424,3 +435,5 @@ function describeMismatch(scope, mode, subs, ctx, helpers = null) {
   if (mode === "NOT") return `冲突：不可与 ${uniq.slice(0, 3).join(" / ")} 共存`;
   return `需要：${uniq.slice(0, 3).join(" 或 ")}`;
 }
+
+if (typeof module !== "undefined" && module.exports) module.exports = {evalConditionTri};

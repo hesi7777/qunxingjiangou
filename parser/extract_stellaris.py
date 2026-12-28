@@ -15,7 +15,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import gameplay
 from clausewitz import Block, extract_modifiers, parse_script, resolve_number
+from source_manifest import build_manifest
 
 DEFAULT_GAME_DIR = Path(r"D:\Steam\steamapps\common\Stellaris")
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -776,6 +778,7 @@ def extract_technologies(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, A
     out: List[Dict[str, Any]] = []
     if not tdir.exists():
         return out
+    weight_values = gameplay.tech_weight_values(game_dir, gvars)
     for path in sorted(tdir.glob("*.txt")):
         if "README" in path.name.upper():
             continue
@@ -800,6 +803,7 @@ def extract_technologies(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, A
                 "category_name": t(cat, loc) if cat else "",
                 "tier": tier,
                 "cost": cost,
+                **gameplay.technology_draw(game_dir, block, lvars, gvars, weight_values),
                 "is_rare": block.get_first("is_rare") == "yes",
                 "is_dangerous": block.get_first("is_dangerous") == "yes",
                 "prerequisites": prereqs,
@@ -1190,77 +1194,69 @@ def _extract_inline_dynamic_cost(blk: Block, lvars: Dict[str, Any], gvars: Dict[
     return 0.0
 
 
-def _load_critter_strike_crafts(
-    game_dir: Path,
-    loc: Dict[str, str],
-    gvars: Dict[str, Any],
-) -> tuple[Dict[str, Dict[str, Any]], List[Dict[str, Any]]]:
-    """提取变形虫天生舰载机与变异鞭毛/虫群舰载机参数。"""
-    fauna_scale = float(resolve_number("@fauna_cost_scaling", {}, gvars) or 0.9)
-    if fauna_scale <= 0 or fauna_scale > 2:
-        fauna_scale = 0.9
-    comp_dir = game_dir / "common" / "component_templates"
-    sc_map: Dict[str, Dict[str, Any]] = {}
-    mut_scs: List[Dict[str, Any]] = []
-    target_files = [
-        ("00_weapons_critters_amoeba.txt", False),
-        ("01_mutation_strike_craft_components.txt", True),
-        ("01_mutation_unique_components.txt", True),
-    ]
-    for fname, is_mut in target_files:
-        fpath = comp_dir / fname
-        if not fpath.exists():
-            continue
-        root, lvars = parse_script(fpath.read_text(encoding="utf-8-sig", errors="replace"))
-        for k, op, blk in root.pairs():
-            if k != "strike_craft_component_template" or not isinstance(blk, Block):
-                continue
-            sid = str(blk.get_first("key") or "")
-            if not sid:
-                continue
-            dmg_blk = blk.get_first("damage")
-            dmg_min = float(resolve_number(dmg_blk.get_first("min", 0), lvars, gvars) or 0) if isinstance(dmg_blk, Block) else 0.0
-            dmg_max = float(resolve_number(dmg_blk.get_first("max", 0), lvars, gvars) or 0) if isinstance(dmg_blk, Block) else 0.0
-            cd = float(resolve_number(blk.get_first("cooldown", 0), lvars, gvars) or 0)
-            cnt = int(resolve_number(blk.get_first("count", 1), lvars, gvars) or 1)
-            eng_range = float(resolve_number(blk.get_first("engagement_range", blk.get_first("range", 100)), lvars, gvars) or 100)
-            acc = float(resolve_number(blk.get_first("accuracy", 1.0), lvars, gvars) or 1.0)
-            trk = float(resolve_number(blk.get_first("tracking", 0.0), lvars, gvars) or 0.0)
-            sh_pen = float(resolve_number(blk.get_first("shield_penetration", 0.0), lvars, gvars) or 0.0)
-            ar_pen = float(resolve_number(blk.get_first("armor_penetration", 0.0), lvars, gvars) or 0.0)
-            sh_dmg = float(resolve_number(blk.get_first("shield_damage", 1.0), lvars, gvars) or 1.0)
-            ar_dmg = float(resolve_number(blk.get_first("armor_damage", 1.0), lvars, gvars) or 1.0)
-            hl_dmg = float(resolve_number(blk.get_first("hull_damage", 1.0), lvars, gvars) or 1.0)
-            comp_set = str(blk.get_first("component_set") or "")
-            prereq_blk = blk.get_first("prerequisites")
-            prereqs = [str(v) for v in prereq_blk.values()] if isinstance(prereq_blk, Block) else []
-            cost = _extract_inline_dynamic_cost(blk, lvars, gvars, fauna_scale)
-            entry: Dict[str, Any] = {
-                "id": sid,
-                "name": _lookup_weapon_name(sid, comp_set, loc),
-                "size": str(blk.get_first("size") or "small"),
-                "count": cnt,
-                "damageMin": dmg_min,
-                "damageMax": dmg_max,
-                "cooldown": cd,
-                "range": eng_range,
-                "accuracy": acc,
-                "tracking": trk,
-                "shieldPenetration": sh_pen,
-                "armorPenetration": ar_pen,
-                "shieldDamage": sh_dmg,
-                "armorDamage": ar_dmg,
-                "hullDamage": hl_dmg,
-                "cost": cost,
-                "power": 0,
-                "prerequisites": prereqs,
-                "isUnique": fname == "01_mutation_unique_components.txt",
-                "source": f"common/component_templates/{fname}",
-            }
-            sc_map[sid] = entry
-            if is_mut and cd > 0 and dmg_max > 0:
-                mut_scs.append(entry)
-    return sc_map, mut_scs
+def _weapon_fields(block: Block, local: dict, gvars: dict, stats: dict) -> dict:
+    """范围来自模板，体型倍率与伤害来自 CSV。保留原始时间单位和旧前端字段。"""
+    fields = {
+        "type": block.get_first("type", "instant"),
+        "min_range": resolve_number(block.get_first("min_range", 0), local, gvars),
+        "tags": _block_values(block.get_first("tags")),
+        "point_defence_targets": _block_values(block.get_first("point_defence_targets")),
+    }
+    for key in ("range", "accuracy", "tracking", "cooldown", "size_damage_factor",
+                "shield_penetration", "armor_penetration", "shield_damage", "armor_damage", "hull_damage"):
+        fields[key] = stats[key]
+    for axis in ("min", "max"):
+        for stat in ("damage", "windup"):
+            fields[f"{stat}_{axis}"] = stats[f"{axis}_{stat}"]
+    for key in ("damage_min", "damage_max", "windup_min", "windup_max", "shield_penetration",
+                "armor_penetration", "shield_damage", "armor_damage", "hull_damage"):
+        left, right = key.split("_")
+        fields[left + right.capitalize()] = fields[key]
+    if fields["type"] == "missile":
+        fields.update({k: v for k, v in stats.items() if k.startswith("missile_")})
+    template_accuracy = resolve_number(block.get_first("accuracy"), local, gvars)
+    if template_accuracy is not None and template_accuracy != stats["accuracy"]:
+        # 个别模板与 CSV 同时声明精度。保留两处原值，沿用既有 CSV 口径。
+        fields["template_accuracy"] = template_accuracy
+    if block.get_first("firing_arc") is not None:
+        fields["firing_arc"] = resolve_number(block.get_first("firing_arc"), local, gvars)
+    return fields
+
+
+def _strike_craft(block: Block, fname: str, loc: dict, local: dict, gvars: dict, fauna_scale: float) -> dict:
+    """舰载机使用模板内数值。旧 range 表示接敌距离，attack_range 表示机载武器射程。"""
+    sid = block.get_first("key")
+    comp_set = block.get_first("component_set")
+    damage = block.get_first("damage")
+    stats = {"min_damage": resolve_number(damage.get_first("min"), local, gvars),
+             "max_damage": resolve_number(damage.get_first("max"), local, gvars),
+             "min_windup": 0, "max_windup": 0}
+    for key in ("range", "engagement_range", "cooldown", "accuracy", "tracking", "size_damage_factor",
+                "shield_penetration", "armor_penetration", "shield_damage", "armor_damage", "hull_damage"):
+        default = 1 if key.endswith("_damage") else 0
+        stats[key] = resolve_number(block.get_first(key, default), local, gvars)
+    fields = _weapon_fields(block, local, gvars, stats)
+    try:
+        name = _lookup_weapon_name(sid, comp_set, loc)
+    except ValueError:
+        name = sid
+    fields.update({
+        "id": sid, "name": name, "type": "strike_craft", "size": block.get_first("size"),
+        "weapon_type": block.get_first("weapon_type"), "ship_behavior": block.get_first("ship_behavior"),
+        "range": stats["engagement_range"], "engagement_range": stats["engagement_range"],
+        "weapon_range": stats["range"],
+        "attack_range": resolve_number(block.get_first("attack_range", stats["range"]), local, gvars),
+        "prerequisites": _block_values(block.get_first("prerequisites")),
+        "isUnique": fname == "01_mutation_unique_components.txt",
+        "hidden": block.get_first("hidden") == "yes",
+        "source": f"common/component_templates/{fname}",
+    })
+    for key in ("count", "regeneration_per_day", "launch_time", "health", "armor", "shield",
+                "evasion", "speed", "rotation_speed", "acceleration", "power"):
+        fields[key] = resolve_number(block.get_first(key, 0), local, gvars)
+    if fname.startswith("01_mutation_"):
+        fields["cost"] = _extract_inline_dynamic_cost(block, local, gvars, fauna_scale)
+    return fields
 
 
 def _load_fauna_innate_designs(
@@ -1268,7 +1264,7 @@ def _load_fauna_innate_designs(
     loc: Dict[str, str],
     gvars: Dict[str, Any],
     fauna_ids: List[str],
-    weapon_csv: Dict[str, Dict[str, float]],
+    weapon_details: Dict[str, Dict[str, Any]],
     sc_map: Dict[str, Dict[str, Any]],
 ) -> Dict[str, List[Dict[str, Any]]]:
     """扫描 global_ship_designs 提取可驯养太空兽群的天生固有器官/武器列表。"""
@@ -1311,48 +1307,17 @@ def _load_fauna_innate_designs(
                 tpl = str(cb.get_first("template") or "")
                 if not tpl:
                     continue
-                if tpl in weapon_csv:
-                    st = weapon_csv[tpl]
+                if tpl in weapon_details:
                     items.append({
                         "slot": slot,
                         "id": tpl,
                         "name": _lookup_weapon_name(tpl, tpl, loc),
                         "kind": "weapon",
                         "isEngulf": slot.upper() == "ENGULF",
-                        "damageMin": float(st.get("min_damage", 0)),
-                        "damageMax": float(st.get("max_damage", 0)),
-                        "windupMin": float(st.get("min_windup", 0)),
-                        "windupMax": float(st.get("max_windup", 0)),
-                        "cooldown": float(st.get("cooldown", 0)),
-                        "range": float(st.get("range", 0)),
-                        "accuracy": float(st.get("accuracy", 1.0)),
-                        "tracking": float(st.get("tracking", 0.0)),
-                        "shieldDamage": float(st.get("shield_damage", 1.0)),
-                        "armorDamage": float(st.get("armor_damage", 1.0)),
-                        "hullDamage": float(st.get("hull_damage", 1.0)),
-                        "shieldPenetration": float(st.get("shield_penetration", 0.0)),
-                        "armorPenetration": float(st.get("armor_penetration", 0.0)),
+                        **weapon_details[tpl],
                     })
                 elif tpl in sc_map:
-                    sc = sc_map[tpl]
-                    items.append({
-                        "slot": slot,
-                        "id": tpl,
-                        "name": sc["name"],
-                        "kind": "strike_craft",
-                        "count": sc["count"],
-                        "damageMin": sc["damageMin"],
-                        "damageMax": sc["damageMax"],
-                        "cooldown": sc["cooldown"],
-                        "range": sc["range"],
-                        "accuracy": sc["accuracy"],
-                        "tracking": sc["tracking"],
-                        "shieldDamage": sc["shieldDamage"],
-                        "armorDamage": sc["armorDamage"],
-                        "hullDamage": sc["hullDamage"],
-                        "shieldPenetration": sc["shieldPenetration"],
-                        "armorPenetration": sc["armorPenetration"],
-                    })
+                    items.append({"slot": slot, "kind": "strike_craft", **sc_map[tpl]})
                 else:
                     items.append({
                         "slot": slot,
@@ -1449,6 +1414,7 @@ def extract_ships(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any]) ->
                 "shipCategory": ship_cat,
                 "slotSize": int(slot_size) if float(slot_size).is_integer() else slot_size,
                 "hp": int(hp) if float(hp).is_integer() else hp,
+                **gameplay.hull_parameters(game_dir, blk, lvars, gvars),
                 "speed": int(speed) if float(speed).is_integer() else speed,
                 "evasion": int(evasion) if float(evasion).is_integer() else evasion,
                 "sections": sections,
@@ -1459,7 +1425,9 @@ def extract_ships(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any]) ->
 
     csv_stats = _load_weapon_csv(game_dir, "weapon_components.csv")
     mut_csv_stats = _load_weapon_csv(game_dir, "mutation_weapon_components.csv")
-    sc_map, mut_strike_crafts = _load_critter_strike_crafts(game_dir, loc, gvars)
+    sc_map = {}
+    mut_strike_crafts = []
+    strike_crafts = []
     fauna_scale = float(resolve_number("@fauna_cost_scaling", {}, gvars) or 0.9)
     if fauna_scale <= 0 or fauna_scale > 2:
         fauna_scale = 0.9
@@ -1471,7 +1439,6 @@ def extract_ships(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any]) ->
         ("26_grand_archive.txt", ["cutholoids_hatchling", "cutholoids_juvenile", "cutholoids", "voidworms_small", "voidworms_medium", "voidworms_large", "voidworms_titan"]),
     ]
     all_fauna_ids = [hid for _, ids in fauna_specs for hid in ids]
-    fauna_innates = _load_fauna_innate_designs(game_dir, loc, gvars, all_fauna_ids, csv_stats, sc_map)
 
     for fname, target_ids in fauna_specs:
         fpath = game_dir / "common" / "ship_sizes" / fname
@@ -1495,8 +1462,6 @@ def extract_ships(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any]) ->
                 evasion = 0
             else:
                 evasion = round(ev_val * 100, 1) if 0 < ev_val <= 1.0 else round(ev_val, 1)
-            armor_raw = resolve_number(mod_blk.get_first("ship_armor_add", 0), lvars, gvars) if isinstance(mod_blk, Block) else 0
-            armor = int(armor_raw) if isinstance(armor_raw, (int, float)) else 0
             mut_size = str(blk.get_first("mutation_components_size") or "small")
             fauna_species = str(blk.get_first("ship_category") or "")
             res_blk = blk.get_first("resources")
@@ -1524,13 +1489,12 @@ def extract_ships(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any]) ->
                 "mutationSlots": 6,
                 "slotSize": int(slot_size) if float(slot_size).is_integer() else slot_size,
                 "hp": int(hp) if float(hp).is_integer() else hp,
-                "armor": armor,
+                **gameplay.hull_parameters(game_dir, blk, lvars, gvars),
                 "speed": int(speed) if float(speed).is_integer() else speed,
                 "evasion": int(evasion) if float(evasion).is_integer() else evasion,
                 "cloneCost": clone_cost,
                 "sections": ["mid", "mutations"],
                 "weaponSizes": [mut_size],
-                "innateComponents": fauna_innates.get(hid, []),
                 "prerequisites": prereqs,
                 "source": f"common/ship_sizes/{fname}",
             })
@@ -1543,23 +1507,34 @@ def extract_ships(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any]) ->
     }
     weapons: List[Dict[str, Any]] = []
     seen_ids = set()
+    weapon_details = {}
 
     for fpath in sorted(comp_dir.glob("*.txt")):
-        if fpath.name in skip_files:
-            continue
         is_critter_file = "critters" in fpath.name
         is_bio_file = fpath.name == "00_biogenesis_weapons.txt"
         is_mutation_file = fpath.name in ("01_mutation_weapon_components.txt", "01_mutation_unique_components.txt")
-        try:
-            root, file_lvars = parse_script(fpath.read_text(encoding="utf-8-sig", errors="replace"))
-        except Exception:
-            continue
+        root, file_lvars = gameplay.read_weapon_script(fpath, gvars)
         for k, op, blk in root.pairs():
-            if k != "weapon_component_template" or not isinstance(blk, Block):
+            if not isinstance(blk, Block):
+                continue
+            if k == "strike_craft_component_template":
+                craft = _strike_craft(blk, fpath.name, loc, file_lvars, gvars, fauna_scale)
+                sc_map[craft["id"]] = craft
+                if fpath.name.startswith("01_mutation_"):
+                    mut_strike_crafts.append(craft)
+                else:
+                    strike_crafts.append(craft)
+                continue
+            if k != "weapon_component_template" or fpath.name in skip_files:
                 continue
             wid = blk.get_first("key")
             if not isinstance(wid, str) or wid in seen_ids:
                 continue
+            stat = mut_csv_stats.get(wid) if is_mutation_file else csv_stats.get(wid)
+            if not stat:
+                continue
+            details = _weapon_fields(blk, file_lvars, gvars, stat)
+            weapon_details[wid] = details
             if blk.get_first("hidden") == "yes":
                 continue
             wsize = str(blk.get_first("size") or "")
@@ -1570,17 +1545,13 @@ def extract_ships(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any]) ->
             # 过滤野生星兽/怪物自用器官：仅保留玩家可研发解锁的异兽科技武器
             if is_critter_file and not prereqs:
                 continue
-            stat = mut_csv_stats.get(wid) if is_mutation_file else csv_stats.get(wid)
-            if not stat:
-                continue
             cd = float(stat.get("cooldown", 0))
             dmg_max = float(stat.get("max_damage", 0))
             if cd <= 0 or dmg_max <= 0:
                 continue
 
-            tags_blk = blk.get_first("tags")
-            tags = [str(v) for v in tags_blk.values()] if isinstance(tags_blk, Block) else []
-            wtype = str(blk.get_first("type") or "instant")
+            tags = details["tags"]
+            wtype = details["type"]
             if "weapon_type_psionic" in tags:
                 family = "灵能"
             elif "weapon_type_space_fauna" in tags or is_critter_file:
@@ -1626,22 +1597,9 @@ def extract_ships(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any]) ->
                 "name": _lookup_weapon_name(wid, comp_set, loc),
                 "family": family,
                 "size": wsize,
-                "type": wtype,
+                **details,
                 "cost": w_cost,
                 "power": float(stat.get("power", 0)),
-                "damageMin": float(stat.get("min_damage", 0)),
-                "damageMax": dmg_max,
-                "windupMin": float(stat.get("min_windup", 0)),
-                "windupMax": float(stat.get("max_windup", 0)),
-                "cooldown": cd,
-                "range": float(stat.get("range", 0)),
-                "accuracy": float(stat.get("accuracy", 1.0)),
-                "tracking": float(stat.get("tracking", 0.0)),
-                "shieldDamage": float(stat.get("shield_damage", 1.0)),
-                "armorDamage": float(stat.get("armor_damage", 1.0)),
-                "hullDamage": float(stat.get("hull_damage", 1.0)),
-                "shieldPenetration": float(stat.get("shield_penetration", 0.0)),
-                "armorPenetration": float(stat.get("armor_penetration", 0.0)),
                 "prerequisites": prereqs,
                 "requiresDefaultShips": bool(req_default),
                 "requiresBioShips": bool(req_bio),
@@ -1655,9 +1613,15 @@ def extract_ships(game_dir: Path, loc: Dict[str, str], gvars: Dict[str, Any]) ->
                 w_entry["disablesEngulf"] = True
             weapons.append(w_entry)
 
+    fauna_innates = _load_fauna_innate_designs(game_dir, loc, gvars, all_fauna_ids, weapon_details, sc_map)
+    for hull in hulls:
+        if hull["shipCategory"] == "space_fauna":
+            hull["innateComponents"] = fauna_innates.get(hull["id"], [])
+
     return {
         "hulls": hulls,
         "weapons": weapons,
+        "strikeCrafts": strike_crafts,
         "mutationStrikeCrafts": mut_strike_crafts,
         "source": "游戏安装目录只读提取（版本见 meta.version）",
     }
@@ -2014,6 +1978,7 @@ def main() -> None:
         forced_trait_ids.update(c.get("forced_traits") or [])
     species_traits = extract_species_traits(game_dir, loc, gvars, forced_trait_ids)
     ships = extract_ships(game_dir, loc, gvars)
+    gameplay_defines = gameplay.extract_gameplay_defines(game_dir, gvars)
 
     print("[6/15] 提取政策、决议、区划分工、巨构、岗位与扩展系统...")
     policies = extract_policies(game_dir, loc, gvars)
@@ -2032,6 +1997,7 @@ def main() -> None:
     print("[8/15] 提取舰船组件集、星球/恒星类别、矿藏、联邦与银河焦点...")
     import extract_batch3
     batch3 = extract_batch3.extract_all(game_dir, loc, gvars)
+    gameplay.add_section_costs(ships["hulls"], batch3["section_templates"])
 
     print("[9/15] 提取间谍行动/陆军/好感/局势/协定/经济分类...")
     import extract_batch4
@@ -2268,6 +2234,7 @@ def main() -> None:
         "species_classes.json": species_classes,
         "species_traits.json": species_traits,
         "ships.json": ships,
+        "gameplay_defines.json": gameplay_defines,
         "policies.json": policies,
         "resolutions.json": resolutions,
         "zones.json": zones,
@@ -2354,6 +2321,7 @@ def main() -> None:
         "pop_categories.json": batch9["pop_categories"],
         "council_agendas.json": batch9["council_agendas"],
     }
+    datasets["source_manifest.json"] = build_manifest(datasets)
     # 精简 source 字段：去掉统一的 "common/" 前缀，保留 目录/文件名（省体积且仍可溯源）
     def _strip_common_prefix(value):
         if isinstance(value, list):

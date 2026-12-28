@@ -3642,7 +3642,7 @@ const BUILD_TEMPLATES = [
       civics: ["civic_machine_maintenance_protocols", "civic_machine_replication", "civic_machine_ota_updates"],
       tenets: [], policies: {},
       traditions: ["tradition_statecraft", "tradition_prosperity", "tradition_modularity", "tradition_supremacy", "tradition_synchronicity"],
-      ascensionPerks: ["ap_technological_ascendancy", "ap_imperial_prerogative", "ap_synthetic_age", "ap_galactic_wonders_utopia_and_megacorp"],
+      ascensionPerks: ["ap_technological_ascendancy", "ap_imperial_prerogative", "ap_synthetic_age", "ap_galactic_wonders"],
       hullId: "battleship", weaponId: "ARC_EMITTER_2", weaponFamily: "能量",
     },
   },

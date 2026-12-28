@@ -713,8 +713,9 @@ const Campaign = (() => {
     const front=opening?.battle||battle;
     const formation=Math.min(1,front.ships/p.target)*(opening?.coverage??1);
     const endurance=Math.min(runway,opening?.runway??Infinity);
-    const stats=[front.dps/Math.max(1,p.count*p.dps)*100,eco.alloys/30*100,formation*100,
-      Math.min(100,endurance*100/24)*(Object.keys(short).length ? .6 : 1),eco.science/60*100,eco.unity/20*100].map(v=>clamp(v,0,100));
+    const target=Timeline.benchmarks(p.year);
+    const stats=[front.dps/Math.max(1,p.count*p.dps)*100,eco.alloys/target.alloys*100,formation*100,
+      Math.min(100,endurance*100/24)*(Object.keys(short).length ? .6 : 1),eco.science/target.science*100,eco.unity/target.unity*100].map(v=>clamp(v,0,100));
     const total=p.weights.reduce((a,b)=>a+b,0);
     const score=total?stats.reduce((s,v,i)=>s+v*p.weights[i],0)/total:null;
     return {st,stock,history,short,net,eco,fees,queue,groups,delivered,arrived,byWar,first,cap,capacity,command,fleet,spent,pop,colonies,

@@ -11,18 +11,40 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import extract_stellaris as E
+import gameplay
 from clausewitz import Block, extract_modifiers, parse_script, resolve_number
+
+
+def _expand_utility(game_dir: Path, block: Block) -> Block:
+    items = []
+    for entry in block.items:
+        if len(entry) == 3 and entry[0] == "inline_script" and gameplay.inline_name(entry[2]) in {
+            "ship_components/bio_ship_armor", "ship_components/bio_lm_ship_armor",
+            "grand_archive/mutations/core_components/component_thrusters_bio",
+        }:
+            items.extend(gameplay.expand_inline(game_dir, entry[2]).items)
+        else:
+            items.append(entry)
+    return Block(items)
 
 
 def _collect_component_templates(game_dir: Path, gvars: Dict[str, Any]) -> Dict[str, List[Dict[str, Any]]]:
     """扫描 component_templates，按 component_set 聚合各尺寸模板的数值（power/modifiers/cost/upkeep）。"""
     by_set: Dict[str, List[Dict[str, Any]]] = {}
+    behaviors = gameplay.extract_ship_behaviors(game_dir, gvars)["behaviors"]
     for path in E._txts(E._common_dir(game_dir, "component_templates")):
         root, lvars = parse_script(path.read_text(encoding="utf-8-sig", errors="replace"))
         for _k, op, block in root.pairs():
             if not isinstance(block, Block):
                 continue
+            utility = _k == "utility_component_template"
+            if utility and block.get_first("inline_script"):
+                block = _expand_utility(game_dir, block)
+            behavior = block.get_first("ship_behavior")
             cs = block.get_first("component_set")
+            # 恒星吞噬者的电脑没有 component_set，按行为归档并显式保留源脚本的缺项。
+            if utility and behavior and not cs:
+                cs = "combat_computers"
             if not isinstance(cs, str):
                 continue
             size = block.get_first("size")
@@ -45,6 +67,33 @@ def _collect_component_templates(game_dir: Path, gvars: Dict[str, Any]) -> Dict[
             mods = extract_modifiers(block.get_first("modifier"), lvars, gvars)
             if mods:
                 variant["modifiers"] = mods
+            ship_mods = extract_modifiers(block.get_first("ship_modifier"), lvars, gvars)
+            if ship_mods:
+                variant["ship_modifiers"] = ship_mods
+            for field in ("triggered_ship_modifier", "triggered_ship_design_modifier"):
+                if block.get_first(field):
+                    variant[field + "s"] = gameplay.triggered_modifiers(block, field, lvars, gvars)
+            types = []
+            if behavior:
+                types.append("combat_computer" if utility else "strike_craft")
+                variant["ship_behavior"] = behavior
+                variant["preferred_attack_range"] = behaviors.get(behavior, {}).get("preferred_attack_range")
+            if cs in ("thruster_components", "thruster_components_bio"):
+                types.append("thruster")
+            for layer in ("shield", "armor", "hull"):
+                if f"ship_{layer}_add" in mods:
+                    types.append(layer)
+            if ship_mods.keys() & {"ship_shield_hardening_add", "ship_armor_hardening_add"}:
+                types.append("hardening")
+            if types:
+                variant["types"] = types
+                variant["source"] = f"common/component_templates/{path.name}"
+                if not block.get_first("component_set"):
+                    variant["component_set"] = None
+                if block.get_first("potential"):
+                    variant["potential"] = gameplay.condition(block.get_first("potential"), lvars, gvars)
+                if block.get_first("hidden") == "yes":
+                    variant["hidden"] = True
             res = block.get_first("resources")
             if isinstance(res, Block):
                 cost: Dict[str, Any] = {}

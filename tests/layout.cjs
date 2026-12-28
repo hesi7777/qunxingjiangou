@@ -11,6 +11,7 @@ async function test(){
   const visible=e=>e&&e.getBoundingClientRect().height>0;
   for(let i=0;!q('[data-sclass]')&&i<250;i++)await new Promise(r=>setTimeout(r,50));
   check(loadedFiles.size===CORE_FILES.length,'only core on startup');
+  check(typeof Timeline?.createEngine==='function' && typeof Scoring?.createEngine==='function','M2 engines loaded');
   const stats=[];
   const inspect=async detail=>{
     if (!detail) throw Error("缺少详情入口");
@@ -254,7 +255,7 @@ const server=http.createServer((req,res)=>{
     if(w<600){res.end('<title>pending</title><body style="margin:0"><iframe style="border:0" width="'+w+'" height="900" src="/frame"></iframe>');return;}
   }
   const name=url.pathname==='/'||url.pathname==='/frame'?'index.html':url.pathname.slice(1);
-  if(!/^(index\.html|style\.css|(?:conditions|strength|campaign|campaign-ui|app)\.js|data\/\w+\.json)$/.test(name)){res.writeHead(404);res.end();return;}
+  if(!/^(index\.html|style\.css|(?:conditions|engine\/(?:timeline|scoring)|strength|campaign|campaign-ui|app)\.js|data\/\w+\.json)$/.test(name)){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',({'html':'text/html','css':'text/css','js':'application/javascript','json':'application/json'})[name.split('.').pop()]+'; charset=utf-8');
   let src=fs.readFileSync(path.join(root,name),'utf8');
   if(name==='index.html'){

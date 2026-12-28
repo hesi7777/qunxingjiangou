@@ -7,6 +7,8 @@ const vm = require("node:vm");
 const web = path.join(__dirname, "../web");
 const read = file => fs.readFileSync(path.join(web, file), "utf8");
 const files = fs.readdirSync(path.join(web, "data")).filter(f => f.endsWith(".json"));
+// 规则与指纹单独核验并参与资源版本计算。规则由强度模块按需请求。
+const runtimeFiles = files.filter(f => !["gameplay_defines.json", "source_manifest.json"].includes(f));
 const logicOnly = process.argv.includes("--logic");
 const refreshAssets = process.argv.includes("--refresh-assets");
 assert.ok(!(refreshAssets && logicOnly),"刷新资源版本前必须执行完整回归");
@@ -59,6 +61,9 @@ const fail = new Set();
 const context = vm.createContext({
   document, location: {hash: ""}, history: {replaceState() {}}, navigator: {connection: {saveData: false}},
   logicOnly,
+  runtimeFiles,
+  checkM1: db => require("./m1.cjs")(db, readDataset("data/gameplay_defines.json"), readDataset("data/source_manifest.json")),
+  checkM2: (db,templates,bridge) => require("./m2.cjs")(db,readDataset("data/gameplay_defines.json"),templates,bridge),
   console, assert, files, fail, requests, TextEncoder, TextDecoder, btoa, atob, Blob,
   setTimeout: (fn, ms) => ms === 500 || ms === 0 ? setTimeout(fn, 0) : setTimeout(fn, ms).unref(),
   clearTimeout, scrollTo() {},
@@ -73,8 +78,8 @@ const context = vm.createContext({
 context.window = context;
 const html = read("index.html");
 vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], context);
-const scripts = [...html.matchAll(/<script src="\.\/([\w-]+\.js)\?v=[\w.-]+" defer><\/script>/g)].map(m=>m[1]);
-assert.deepEqual(scripts, ["conditions.js","strength.js","campaign.js","campaign-ui.js","app.js"]);
+const scripts = [...html.matchAll(/<script src="\.\/((?:engine\/)?[\w-]+\.js)\?v=[\w.-]+" defer><\/script>/g)].map(m=>m[1]);
+assert.deepEqual(scripts, ["conditions.js","engine/timeline.js","engine/scoring.js","strength.js","campaign.js","campaign-ui.js","app.js"]);
 for (const filename of scripts) {
   const source = read(filename);
   const code = filename === "app.js" ? source.split("\ninit().catch(")[0] : source;
@@ -88,7 +93,7 @@ async function verify() {
   assert.equal(requests["./data/meta.json"], 2);
   assert.equal(Object.keys(requests).length, CORE_FILES.length);
   assert.deepEqual(CORE_FILES, window.__coreFiles);
-  assert.equal([...ALL_DATA_FILES].sort().join(), files.map(f=>f.slice(0,-5)).sort().join());
+  assert.equal([...ALL_DATA_FILES].sort().join(), runtimeFiles.map(f=>f.slice(0,-5)).sort().join());
   const initial = JSON.stringify(STATE);
   // 索引按数组失效，重复 ID 和旧版 find 一样取第一条。
   const first = {id:"same",name:"first"};
@@ -207,7 +212,18 @@ async function verify() {
   assert.equal(isDataReady("static_modifiers"),false);
   // 仅完整回归显式加载剩余数据，检查全部数据和百科分类。
   await ensureData(CODEX_ONLY_FILES);
-  assert.equal(loadedFiles.size,files.length);
+  assert.equal(loadedFiles.size,runtimeFiles.length);
+  checkM1(DB);
+  checkM2(DB,BUILD_TEMPLATES,(ctx,rules)=>scoreBuild({},[],{
+    ctx,rules,db:DB,speciesTraits:DB.species_traits,hasWeapon:false,formatModifierValue,samples:3,
+  }));
+  const realScore = () => scoreBuild({},[],{ctx:BUILD_TEMPLATES[0].state,speciesTraits:DB.species_traits,
+    hasWeapon:false,formatModifierValue,samples:2});
+  const oneReport=realScore(), twoReport=realScore();
+  await Promise.all([oneReport.ready,twoReport.ready]);
+  assert.equal(requests["./data/gameplay_defines.json"],1);
+  assert.equal(oneReport.rng.samples,2);
+  assert.ok(oneReport.tracks.rush.score>oneReport.tracks.crisis25x.score);
   STATE.codexCat = "static_modifiers";
   renderCodex();
   const grid = $("#codexGrid");
@@ -472,6 +488,13 @@ async function verify() {
       const replay=Campaign.cloneReplay(STATE),originalPlan=JSON.stringify(replay);
       const at=(year,month=1,patch={})=>Campaign.run(STATE,{...replay,year,month,...patch});
       const rush=at(2201,7),second=at(2202),third=at(2203),front=at(2203,9);
+      const in2235=at(2235);
+      for (const [i,key] of [[1,"alloys"],[4,"science"],[5,"unity"]]) {
+        close(third.stats[i],Math.min(100,third.eco[key]/Timeline.benchmarks(2203)[key]*100));
+        close(in2235.stats[i],Math.min(100,in2235.eco[key]/Timeline.benchmarks(2235)[key]*100));
+      }
+      assert.ok([1,4,5].some(i=>in2235.stats[i]<100));
+      console.log("水生克隆 2235 方案分",in2235.stats.map(v=>v.toFixed(2)).join("/"));
       assert.deepEqual(rush.queue.map(x=>x.finish),[622,682]);
       assert.equal(rush.delivered,4);
       assert.equal(rush.capacity,78);
