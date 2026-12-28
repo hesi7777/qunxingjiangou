@@ -1,0 +1,1805 @@
+{
+  "schemaVersion": 1,
+  "targetGameVersion": "Corona Borealis v4.6.2 (9281)",
+  "scope": "年份均为计划窗口，按科技与传统 1 倍费用规划。第三理念须研究星系管理并能改革，政策须已解锁且冷却结束。若条件未齐则顺延。每完成一树再使用对应飞升槽，采纳本身不提供槽位。替代方案在建国时覆盖 T0。分支优先级仅在信号出现后应用。",
+  "playbooks": [
+    {
+      "id": "clone_catalytic_rush",
+      "name": "水生克隆 · 催化早战",
+      "group": "organic",
+      "archetype": "近邻突击",
+      "tracks": {
+        "rush": "S",
+        "mp30": "A",
+        "crisis25x": "B",
+        "beginner": "C"
+      },
+      "apm": "高",
+      "rng": "中",
+      "requiredDlcs": [
+        "Humanoids",
+        "Aquatics",
+        "Plantoids",
+        "BioGenesis"
+      ],
+      "summary": "用海洋农岗支撑催化工业，首战用护卫舰打近邻，失去时间优势就转巡洋导弹。",
+      "evidenceIds": [
+        "clone-grain",
+        "clone-dock",
+        "clone-path",
+        "catalytic-input",
+        "ocean-budget",
+        "negative-budget",
+        "navy-opening",
+        "opening-guns",
+        "missile-kite",
+        "deficit-food"
+      ],
+      "timeline": {
+        "T0": {
+          "year": 2200,
+          "species": "BIOLOGICAL",
+          "speciesClass": "HUM",
+          "habitability": "trait_pc_ocean_preference",
+          "shipCategory": "default",
+          "yardCategory": "default",
+          "authority": "auth_oligarchic",
+          "ethics": [
+            "ethic_fanatic_militarist",
+            "ethic_materialist"
+          ],
+          "origin": "origin_clone_army",
+          "civics": [
+            "civic_catalytic_processing",
+            "civic_distinguished_admiralty"
+          ],
+          "traits": [
+            "trait_aquatic",
+            "trait_intelligent",
+            "trait_natural_engineers",
+            "trait_solitary",
+            "trait_unruly"
+          ],
+          "policies": {
+            "economic_policy": "economic_policy_balanced"
+          }
+        },
+        "T1": {
+          "years": "2215-2225",
+          "addCivic": "civic_meritocracy",
+          "requiresTech": "tech_galactic_administration",
+          "policies": {
+            "economic_policy": "economic_policy_military"
+          },
+          "action": "星系管理开第三槽加精英政治。用军事经济前按消费品岗位产出减少四分之一重算缺口，不够就维持混合。"
+        },
+        "T2": {
+          "years": "2230-2250",
+          "targetYears": "2230-2240",
+          "traditions": [
+            {
+              "id": "tradition_supremacy",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_prosperity",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_cloning",
+              "mode": "complete"
+            }
+          ],
+          "ascensionPerks": [
+            "ap_technological_ascendancy",
+            "ap_engineered_evolution",
+            "ap_imperial_prerogative"
+          ],
+          "technologies": [
+            "tech_genome_mapping",
+            "tech_gene_tailoring",
+            "tech_destroyers",
+            "tech_cruisers"
+          ],
+          "ascensionTradition": "tradition_cloning",
+          "action": "至高、繁荣先完成。克隆剧情解开基因锁后第二槽拿基因重塑，选克隆路线再完成第三树。事件慢就暂留第二槽，走恢复生育分支时重算人口。"
+        },
+        "T3": {
+          "years": "2280+",
+          "hullId": "cruiser",
+          "weaponId": "SWARMER_MISSILE_2",
+          "technologies": [
+            "tech_cruisers",
+            "tech_swarmer_missiles_1",
+            "tech_swarmer_missiles_2"
+          ],
+          "fleet": "中槽旋风、炮击电脑配推进器，独立成队拉开距离。敌点防成网时减导弹，改动能和能量直射。"
+        }
+      },
+      "day1Checklist": [
+        {
+          "step": 1,
+          "action": "选混合经济，记录两类工业耗粮。",
+          "why": "同一批农夫还要供养手工业，不能只算合金。"
+        },
+        {
+          "step": 2,
+          "action": "三艘初始护卫停港，科研船沿最近航道找首战目标。",
+          "why": "查明距离后才决定是否追造第四艘。"
+        },
+        {
+          "step": 3,
+          "action": "优先农业区划，把空闲人口调到农岗，核对两座远古克隆仓。",
+          "why": "起始人口接近两仓容量，再铺专家岗可能无人。"
+        },
+        {
+          "step": 4,
+          "action": "按库存除以月亏算续航，用贸易买到首批农岗投产为止。",
+          "why": "国内市场扣贸易，连续买入后要重看报价。"
+        }
+      ],
+      "milestones": [
+        {
+          "years": "2200-2210",
+          "goal": "先让食物能撑过农业施工，再攒到至高采纳。按实际船坞报价备两艘增援，侦察无目标就不越舰容。"
+        },
+        {
+          "years": "2210-2225",
+          "goal": "造船大师后复核工期，争取解开克隆基因锁。社会学遇到殖民集中就为第三理念铺路。"
+        },
+        {
+          "years": "2225-2245",
+          "goal": "以解锁克隆树并能连续补两批巡洋为目标。工程先驱逐再巡洋，别为等稀有牌闲置船坞。"
+        },
+        {
+          "years": "2245+",
+          "goal": "盘点主种容量和新领地劳动力，把有海洋优势的星球留给农业。主力转中槽巡洋。"
+        }
+      ],
+      "branches": [
+        {
+          "trigger": "强敌抢先压境",
+          "signal": "净化者舰队逼近且己方尚差一轮增援",
+          "immediateActions": [
+            "把三舰撤到隘口星港",
+            "停第二殖民船，补护卫与防御平台"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "先守住主星航道，再恢复远征和第三理念。",
+            "technologies": [
+              "tech_starbase_3"
+            ]
+          },
+          "tradeOff": "让出边缘矿站，延缓科研。"
+        },
+        {
+          "trigger": "近处没有邻国",
+          "signal": "两条出口勘完仍找不到补给范围内的目标",
+          "immediateActions": [
+            "停追加护卫",
+            "把多余农产换矿建研究设施"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "保持混合，先补繁荣和殖民。",
+            "technologies": [
+              "tech_colonial_centralization"
+            ],
+            "policies": {
+              "economic_policy": "economic_policy_balanced"
+            }
+          },
+          "tradeOff": "放弃最早一波军国优势。"
+        },
+        {
+          "trigger": "巡洋舰未出现",
+          "signal": "已过 2220 仍只见驱逐舰或低阶武器",
+          "immediateActions": [
+            "先补驱逐前置，选能快结题的工程项目",
+            "有宇航专长人选时比较其在任加权"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T2",
+            "priority": "驱逐舰护航过渡，见巡洋牌再开新坞。",
+            "technologies": [
+              "tech_destroyers",
+              "tech_cruisers"
+            ]
+          },
+          "tradeOff": "改装费上升。"
+        }
+      ],
+      "pitfalls": [
+        {
+          "signal": "2201 年食物续航不到七个月或跌破下一期施工时间",
+          "stopLoss": "先限催化岗位并小单买粮，再开农岗。实测局七月只剩 5，按自己库存重算。"
+        },
+        {
+          "signal": "两仓预设人口逼近 5000 且研究岗位仍空",
+          "stopLoss": "这是该开局的容量预警。查每球仓位，先迁岗或补仓，别按全帝国永久上限处理。"
+        }
+      ],
+      "variants": [
+        {
+          "when": "无 Plantoids 或联机禁催化",
+          "replace": {
+            "civics": [
+              "civic_distinguished_admiralty",
+              "civic_meritocracy"
+            ]
+          },
+          "action": "开局改矿供工业，第三槽改实用建筑，取消催化买粮计划。"
+        }
+      ]
+    },
+    {
+      "id": "toxic_knights_research",
+      "name": "毒圣骑士 · 试炼科研",
+      "group": "organic",
+      "archetype": "双星科研",
+      "tracks": {
+        "rush": "C",
+        "mp30": "A",
+        "crisis25x": "A",
+        "beginner": "C"
+      },
+      "apm": "高",
+      "rng": "中",
+      "requiredDlcs": [
+        "Toxoids",
+        "BioGenesis"
+      ],
+      "summary": "母星管发电与合金，轨道主城养骑士。先保试炼不断供，再扩实验室。",
+      "evidenceIds": [
+        "knight-survey",
+        "knight-risk",
+        "elected-unity",
+        "tech-choice",
+        "workforce",
+        "size-knee",
+        "market-cost",
+        "alpha-exit"
+      ],
+      "timeline": {
+        "T0": {
+          "year": 2200,
+          "species": "BIOLOGICAL",
+          "speciesClass": "HUM",
+          "habitability": "trait_pc_continental_preference",
+          "shipCategory": "default",
+          "yardCategory": "default",
+          "authority": "auth_democratic",
+          "ethics": [
+            "ethic_fanatic_materialist",
+            "ethic_egalitarian"
+          ],
+          "origin": "origin_toxic_knights",
+          "civics": [
+            "civic_parliamentary_system",
+            "civic_technocracy"
+          ],
+          "traits": [
+            "trait_intelligent",
+            "trait_natural_engineers",
+            "trait_traditional",
+            "trait_unruly"
+          ],
+          "policies": {
+            "economic_policy": "economic_policy_balanced",
+            "knightly_duties": "questing_knights"
+          }
+        },
+        "T1": {
+          "years": "2215-2225",
+          "addCivic": "civic_meritocracy",
+          "requiresTech": "tech_galactic_administration",
+          "policies": {
+            "economic_policy": "economic_policy_civilian"
+          },
+          "action": "第三槽加精英政治。军备达标再改民用经济养研究员，试炼职责保留至边境遇险。"
+        },
+        "T2": {
+          "years": "2230-2250",
+          "targetYears": "2237-2250",
+          "traditions": [
+            {
+              "id": "tradition_discovery",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_prosperity",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_harmony",
+              "mode": "complete"
+            }
+          ],
+          "ascensionPerks": [
+            "ap_technological_ascendancy",
+            "ap_one_vision",
+            "ap_engineered_evolution"
+          ],
+          "technologies": [
+            "tech_genome_mapping",
+            "tech_gene_tailoring",
+            "tech_planetary_unification",
+            "tech_colonial_centralization"
+          ],
+          "ascensionTradition": "tradition_purity",
+          "action": "先完成三树攒够第三槽，基因重塑局势选纯净，第四树再点纯净。先给科研人口改造，保留农业人口周转。"
+        },
+        "T3": {
+          "years": "2280+",
+          "hullId": "battleship",
+          "weaponId": "ENERGY_LANCE_2",
+          "technologies": [
+            "tech_cruisers",
+            "tech_battleships",
+            "tech_energy_lance_2",
+            "tech_kinetic_artillery_2"
+          ],
+          "fleet": "快子光矛占舰艏超大型槽，大槽动能火炮剥盾。近身防线另编护航队，勿让慢舰独闯跳点。"
+        }
+      },
+      "day1Checklist": [
+        {
+          "step": 1,
+          "action": "保持混合经济与誓言试炼职责，记下试炼分摊后的月净能量和合金。",
+          "why": "科研扩张取决于实际可用余额。"
+        },
+        {
+          "step": 2,
+          "action": "初始护卫停港，科研船先找两条隘口和矿脉。",
+          "why": "用职责的勘测加成抢先找到安全外矿。"
+        },
+        {
+          "step": 3,
+          "action": "母星先排发电区，主城先填骑士岗，再看实验室用工。",
+          "why": "双星同期抢专家会耗尽消费品。"
+        },
+        {
+          "step": 4,
+          "action": "贸易库存只补一轮施工缺矿，给应急买电设上限。",
+          "why": "试炼和舰队可能同时挤占结余。"
+        }
+      ],
+      "milestones": [
+        {
+          "years": "2200-2210",
+          "goal": "至少连续半年能量和合金不赤字，再开第二批研究岗。派系出现后按实际凝聚力排探索。"
+        },
+        {
+          "years": "2210-2225",
+          "goal": "抢殖民集中与星系管理，完成第一树。边境安全才把工业重心转消费品，保留一轮补舰费。"
+        },
+        {
+          "years": "2225-2245",
+          "goal": "核对三系进度，短板优先填岗。开基因重塑前留一棵空树，避免传统栏塞满。"
+        },
+        {
+          "years": "2245+",
+          "goal": "试炼阶段变化就重新核对主城岗位。剩余合金按两轮战列舰补损分批存，见零点能源再规划巨构。"
+        }
+      ],
+      "branches": [
+        {
+          "trigger": "试炼压垮电网",
+          "signal": "能量和合金同负且库存撑不到下一座发电区",
+          "immediateActions": [
+            "停平台追加，优先发电与矿站",
+            "调低可选试炼负担，保留骑士基础岗位"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "维持混合，电力连续半年为正后再扩科研。",
+            "policies": {
+              "economic_policy": "economic_policy_balanced"
+            }
+          },
+          "tradeOff": "试炼与探索结题延后。"
+        },
+        {
+          "trigger": "净化者贴边",
+          "signal": "敌方进入相邻星系且军力高于当地星港",
+          "immediateActions": [
+            "把驻防点移到星港火力圈",
+            "职责允许切换时启用骑士指挥官"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "用境内射速防守，暂停民用转型。",
+            "technologies": [
+              "tech_starbase_3"
+            ],
+            "policies": {
+              "knightly_duties": "military_knights",
+              "economic_policy": "economic_policy_balanced"
+            }
+          },
+          "tradeOff": "损失勘测与试炼效率。"
+        },
+        {
+          "trigger": "社会学只刷无关牌",
+          "signal": "第三槽临近却未见基因剪裁",
+          "immediateActions": [
+            "先查基因图谱",
+            "短项目换牌，基因重塑后排对应议程"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T2",
+            "priority": "先把科研岗填满，改造推迟到科技和局势都满足。",
+            "technologies": [
+              "tech_genome_mapping",
+              "tech_gene_tailoring"
+            ]
+          },
+          "tradeOff": "错过一轮改造红利。"
+        }
+      ],
+      "pitfalls": [
+        {
+          "signal": "首年已按满额派系收入排传统却迟迟未成立派系",
+          "stopLoss": "把预计收入归零，以实际派系面板重排，首十年有额外减产。"
+        },
+        {
+          "signal": "主城扩岗后母星净消费品转负且合金也在跌",
+          "stopLoss": "冻结新研究岗，补手工业再调试炼负担，不连切政策。"
+        }
+      ],
+      "variants": [
+        {
+          "when": "新手不想跟踪派系",
+          "replace": {
+            "civics": [
+              "civic_technocracy",
+              "civic_functional_architecture"
+            ]
+          },
+          "action": "开局先用实用建筑降施工费，仍在第三槽补精英政治。"
+        }
+      ]
+    },
+    {
+      "id": "memorial_psionic_unity",
+      "name": "虚境导师 · 记念祭司",
+      "group": "organic",
+      "archetype": "祭司信条灵能",
+      "tracks": {
+        "rush": "B",
+        "mp30": "S",
+        "crisis25x": "A",
+        "beginner": "B"
+      },
+      "apm": "中",
+      "rng": "低",
+      "requiredDlcs": [
+        "Overlord",
+        "Necroids",
+        "Willpower",
+        "Shadows of the Shroud"
+      ],
+      "summary": "虚境导师保底灵能理论选项。大司祭、死亡书录官与统一主义接力，按消费品余额开岗。",
+      "evidenceIds": [
+        "priest-tenet",
+        "memorial",
+        "shroud-shortcut",
+        "mind-draw",
+        "workforce",
+        "alpha-exit",
+        "bypass"
+      ],
+      "timeline": {
+        "T0": {
+          "year": 2200,
+          "species": "BIOLOGICAL",
+          "speciesClass": "HUM",
+          "habitability": "trait_pc_continental_preference",
+          "shipCategory": "default",
+          "yardCategory": "default",
+          "authority": "auth_oligarchic",
+          "ethics": [
+            "ethic_fanatic_spiritualist",
+            "ethic_egalitarian"
+          ],
+          "origin": "origin_shroudwalker_apprentice",
+          "civics": [
+            "civic_memorialist",
+            "civic_exalted_priesthood"
+          ],
+          "traits": [
+            "trait_traditional",
+            "trait_intelligent",
+            "trait_rapid_breeders",
+            "trait_unruly",
+            "trait_deviants"
+          ],
+          "policies": {
+            "economic_policy": "economic_policy_civilian"
+          }
+        },
+        "T1": {
+          "years": "2215-2225",
+          "addCivic": "civic_meritocracy",
+          "requiresTech": "tech_galactic_administration",
+          "policies": {
+            "economic_policy": "economic_policy_balanced"
+          },
+          "action": "第三槽加精英政治，消费品仍有半年余量就回混合。唯心意识形态建立并开放信条后优先统一主义。",
+          "tenets": [
+            "tenet_unism"
+          ]
+        },
+        "T2": {
+          "years": "2230-2250",
+          "targetYears": "2230-2238",
+          "traditions": [
+            {
+              "id": "tradition_harmony",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_prosperity",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_psionics_shroud",
+              "mode": "complete"
+            }
+          ],
+          "ascensionPerks": [
+            "ap_one_vision",
+            "ap_technological_ascendancy",
+            "ap_imperial_prerogative"
+          ],
+          "technologies": [
+            "tech_psionic_theory",
+            "tech_telepathy",
+            "tech_precognition_interface"
+          ],
+          "ascensionTradition": "tradition_psionics_shroud",
+          "action": "导师从起源入口进虚境版灵能树，不重复拿心胜于物。先掌握理论，按灵能局势推进大觉醒，第三树完成才花第三槽。"
+        },
+        "T3": {
+          "years": "2280+",
+          "hullId": "battleship",
+          "weaponId": "ARC_EMITTER_2",
+          "technologies": [
+            "tech_cruisers",
+            "tech_battleships",
+            "tech_arc_emitter_2"
+          ],
+          "fleet": "低硬化敌人用舰艏聚能电弧，配长射程火力。实测盾甲承伤过高就改光矛和动能炮，预知接口只在实际解锁后装。"
+        }
+      },
+      "day1Checklist": [
+        {
+          "step": 1,
+          "action": "切民用经济，查大司祭和手工业净收支。",
+          "why": "两类凝聚岗位消耗同一批消费品。"
+        },
+        {
+          "step": 2,
+          "action": "护卫停靠母港，派科研船探最近的防守隘口。",
+          "why": "民用经济降低合金岗位产出，缩短回防距离。"
+        },
+        {
+          "step": 3,
+          "action": "先填大司祭，再按供给排长眠庇护所，消费品为负就先扩工业。",
+          "why": "死亡书录官需要实际到岗和持续供料。"
+        },
+        {
+          "step": 4,
+          "action": "用贸易小额补消费品，社会学面板锁定灵能理论。",
+          "why": "贸易可缓冲一期维护，保底选项仍要研究。"
+        }
+      ],
+      "milestones": [
+        {
+          "years": "2200-2210",
+          "goal": "完成首树，检查理论是否结题。记录每月净凝聚力，按下一节点费用估算等待月数。"
+        },
+        {
+          "years": "2210-2225",
+          "goal": "确认意识形态与首阶信条是否实际生效，完成繁荣。遇心灵感应优先，保留边防船坞。"
+        },
+        {
+          "years": "2225-2245",
+          "goal": "以开启灵能局势并推进大觉醒为目标。专门留一批社会学岗位，避免每颗星都只造祭司。"
+        },
+        {
+          "years": "2245+",
+          "goal": "确认虚境局势代价能由常态收入承担，按对手硬化决定电弧或光矛。未经确认的契约收益不入账。"
+        }
+      ],
+      "branches": [
+        {
+          "trigger": "没有灵能理论选项",
+          "signal": "社会学已换牌却看不到理论",
+          "immediateActions": [
+            "先查已研究列表与起源是否为导师",
+            "核对扩展与模组，先做殖民集中"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T2",
+            "priority": "导师局保留灵能树位置，普通起源才走第三槽心胜于物和议程。",
+            "technologies": [
+              "tech_psionic_theory",
+              "tech_colonial_centralization"
+            ]
+          },
+          "tradeOff": "普通入口会推迟灵能树。"
+        },
+        {
+          "trigger": "消费品枯竭",
+          "signal": "庇护所启用后续航不足半年",
+          "immediateActions": [
+            "停后续书录官增岗",
+            "优先手工业，短单补缺"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "继续民用经济，等库存稳定才回混合。",
+            "policies": {
+              "economic_policy": "economic_policy_civilian"
+            }
+          },
+          "tradeOff": "放慢凝聚力滚动。"
+        },
+        {
+          "trigger": "唯心派系未就绪",
+          "signal": "改革时仍无法选择统一主义",
+          "immediateActions": [
+            "查本局意识形态开关与派系",
+            "按无信条的月净额重算传统完成日"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "只执行第三理念，信条延后到实际开放。"
+          },
+          "tradeOff": "稳定度与凝聚预期下调。"
+        }
+      ],
+      "pitfalls": [
+        {
+          "signal": "三类专家同时空缺，稳定度开始下滑",
+          "stopLoss": "回收空置研究建筑的维护预算，先填生活物资和舒适度岗位。"
+        },
+        {
+          "signal": "虚境选择提示新增代价已超过月净收入",
+          "stopLoss": "先暂缓承诺，留应急贸易，等两轮预算平稳再推进。"
+        }
+      ],
+      "variants": [
+        {
+          "when": "没有 Necroids",
+          "replace": {
+            "civics": [
+              "civic_functional_architecture",
+              "civic_exalted_priesthood"
+            ]
+          },
+          "action": "用实用建筑配大司祭，首批只扩圣殿与工业，跳过长眠庇护所。"
+        }
+      ]
+    },
+    {
+      "id": "worker_coop_trade",
+      "name": "巨企 · 工人合作社贸易",
+      "group": "megacorp",
+      "archetype": "同舟共济",
+      "tracks": {
+        "rush": "C",
+        "mp30": "S",
+        "crisis25x": "A",
+        "beginner": "B"
+      },
+      "apm": "中",
+      "rng": "中",
+      "requiredDlcs": [
+        "MegaCorp",
+        "BioGenesis"
+      ],
+      "summary": "劳工合作社以贸易供给能矿粮，母星保消费品和基础军工，分公司只投给可回本的伙伴。",
+      "evidenceIds": [
+        "coop-policy",
+        "coop-community",
+        "merchant-opener",
+        "trade-branches",
+        "market-cost",
+        "size-knee",
+        "missile-kite"
+      ],
+      "timeline": {
+        "T0": {
+          "year": 2200,
+          "species": "BIOLOGICAL",
+          "speciesClass": "HUM",
+          "habitability": "trait_pc_continental_preference",
+          "shipCategory": "default",
+          "yardCategory": "default",
+          "authority": "auth_corporate",
+          "ethics": [
+            "ethic_fanatic_egalitarian",
+            "ethic_xenophile"
+          ],
+          "origin": "origin_default",
+          "civics": [
+            "civic_worker_coop",
+            "civic_free_traders"
+          ],
+          "traits": [
+            "trait_thrifty",
+            "trait_intelligent",
+            "trait_unruly"
+          ],
+          "policies": {
+            "trade_policy": "trade_policy_mutual_aid",
+            "economic_policy": "economic_policy_civilian"
+          }
+        },
+        "T1": {
+          "years": "2215-2225",
+          "addCivic": "civic_brand_loyalty",
+          "requiresTech": "tech_galactic_administration",
+          "policies": {
+            "economic_policy": "economic_policy_balanced",
+            "trade_policy": "trade_policy_mutual_aid"
+          },
+          "action": "拿到第三槽加品牌忠诚，消费品转正并能覆盖回调后再从民用切混合，保持同舟共济。"
+        },
+        "T2": {
+          "years": "2230-2250",
+          "targetYears": "2235-2250",
+          "traditions": [
+            {
+              "id": "tradition_mercantile",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_prosperity",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_diplomacy",
+              "mode": "complete"
+            }
+          ],
+          "ascensionPerks": [
+            "ap_universal_transactions",
+            "ap_technological_ascendancy",
+            "ap_engineered_evolution"
+          ],
+          "technologies": [
+            "tech_planetary_unification",
+            "tech_colonial_centralization",
+            "tech_genome_mapping",
+            "tech_gene_tailoring"
+          ],
+          "ascensionTradition": "tradition_purity",
+          "action": "有可签约伙伴才优先寰宇贸易。完成三树后基因重塑选纯净，第四树保留贸易与科研星分工，勿洗掉主力商贩的节俭。"
+        },
+        "T3": {
+          "years": "2280+",
+          "hullId": "cruiser",
+          "weaponId": "SWARMER_MISSILE_2",
+          "technologies": [
+            "tech_destroyers",
+            "tech_cruisers",
+            "tech_swarmer_missiles_1",
+            "tech_swarmer_missiles_2"
+          ],
+          "fleet": "用中槽旋风巡洋守通商走廊，炮击电脑保持距离。分两支可互相增援的编队，点防太密就改直射。"
+        }
+      },
+      "day1Checklist": [
+        {
+          "step": 1,
+          "action": "选同舟共济和民用经济，记下转化后剩余贸易与净消费品。",
+          "why": "全阶层员工都要消费品，贸易转化不直接生产它。"
+        },
+        {
+          "step": 2,
+          "action": "初始护卫停港，派科研船找友好首接触和安全出口。",
+          "why": "接触对象决定第一处分公司的回本时间。"
+        },
+        {
+          "step": 3,
+          "action": "先扩手工业，再建贸易岗位，把节俭人口分配给商贩。",
+          "why": "先供给后扩商贸，避免新增岗位立刻断供。"
+        },
+        {
+          "step": 4,
+          "action": "按一轮工程缺口小单买矿，留足一轮消费品应急款。",
+          "why": "转化后可交易余额可能远低于总贸易。"
+        }
+      ],
+      "milestones": [
+        {
+          "years": "2200-2210",
+          "goal": "商业采纳后看商贩维护，至少连续六个月消费品不亏。首份商业协议先核对伙伴规模。"
+        },
+        {
+          "years": "2210-2225",
+          "goal": "选择一处高贸易分公司，按净收益估回本月数，再决定是否开第二处。优先社会统一与殖民集中。"
+        },
+        {
+          "years": "2225-2245",
+          "goal": "完成三树并保留一处本土军工星。用禁战期末的预计补舰量倒推月净合金要求，留第三槽给基因重塑。"
+        },
+        {
+          "years": "2245+",
+          "goal": "按分公司净收益和规模增量筛选伙伴，拆分民用与军事补给预算。危机前停止低收益远投。"
+        }
+      ],
+      "branches": [
+        {
+          "trigger": "邻居全是蜂群或敌企",
+          "signal": "第二次首接触后仍无可签伙伴",
+          "immediateActions": [
+            "冻结分公司建设费",
+            "在本土增商贩并扩铸造"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T2",
+            "priority": "先科技至上，外交树延后，确有伙伴再取寰宇贸易。"
+          },
+          "tradeOff": "放弃早期境外收入。"
+        },
+        {
+          "trigger": "同舟共济后消费品见底",
+          "signal": "贸易增长但消费品库存不足六个月",
+          "immediateActions": [
+            "暂停新增商贩与研究员",
+            "优先手工业，限价补一月消费品"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "维持民用，推迟回混合。",
+            "policies": {
+              "economic_policy": "economic_policy_civilian"
+            }
+          },
+          "tradeOff": "合金增长变慢。"
+        },
+        {
+          "trigger": "交易中断",
+          "signal": "通商伙伴封关或开战倒计时短于造舰工期",
+          "immediateActions": [
+            "停止用全额贸易买合金",
+            "调回护卫，扩本地船坞"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "改混合并先补星垒，推迟跨境扩张。",
+            "technologies": [
+              "tech_starbase_3"
+            ],
+            "policies": {
+              "economic_policy": "economic_policy_balanced"
+            }
+          },
+          "tradeOff": "短期减少可用消费品。"
+        }
+      ],
+      "pitfalls": [
+        {
+          "signal": "同舟共济启用后仍按总贸易下月单",
+          "stopLoss": "改看月末可用贸易，取消超过余量的采购。"
+        },
+        {
+          "signal": "签约越来越多但研究结题日后移",
+          "stopLoss": "按分公司带来的规模与月收益排序，下次只投回本最快的一处。"
+        }
+      ],
+      "variants": [
+        {
+          "when": "新手减少分公司操作",
+          "replace": {
+            "civics": [
+              "civic_worker_coop",
+              "civic_brand_loyalty"
+            ]
+          },
+          "action": "先靠品牌忠诚加快商业树，第三槽再补自由商人。"
+        }
+      ]
+    },
+    {
+      "id": "individual_machine_research",
+      "name": "个体智械 · 议会科研",
+      "group": "individual_machine",
+      "archetype": "组装与模组",
+      "tracks": {
+        "rush": "B",
+        "mp30": "A",
+        "crisis25x": "S",
+        "beginner": "A"
+      },
+      "apm": "低",
+      "rng": "低",
+      "requiredDlcs": [
+        "The Machine Age"
+      ],
+      "summary": "民主个体智械用派系攒传统、快速复制补岗，研究星与铸造星分工后再做模组改造。",
+      "evidenceIds": [
+        "individual-assembly",
+        "machine-budget",
+        "elected-unity",
+        "synthetic-window",
+        "modular-metal",
+        "tech-choice",
+        "size-knee",
+        "counter-fit"
+      ],
+      "timeline": {
+        "T0": {
+          "year": 2200,
+          "species": "MACHINE",
+          "speciesClass": "MACHINE",
+          "habitability": "trait_wet_planet_preference",
+          "shipCategory": "default",
+          "yardCategory": "default",
+          "authority": "auth_democratic",
+          "ethics": [
+            "ethic_fanatic_materialist",
+            "ethic_egalitarian"
+          ],
+          "origin": "origin_default",
+          "civics": [
+            "civic_individual_machine_replication",
+            "civic_parliamentary_system"
+          ],
+          "traits": [
+            "trait_robot_logic_engines",
+            "trait_robot_mass_produced",
+            "trait_robot_high_bandwidth"
+          ],
+          "policies": {
+            "economic_policy": "economic_policy_balanced"
+          }
+        },
+        "T1": {
+          "years": "2215-2225",
+          "addCivic": "civic_technocracy",
+          "requiresTech": "tech_galactic_administration",
+          "policies": {
+            "economic_policy": "economic_policy_civilian"
+          },
+          "action": "第三槽补技术治国，用额外选项找机械模板。研究员维护压过消费品结余且军力安全时再改民用。"
+        },
+        "T2": {
+          "years": "2230-2250",
+          "targetYears": "2235-2250",
+          "traditions": [
+            {
+              "id": "tradition_discovery",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_prosperity",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_statecraft",
+              "mode": "complete"
+            }
+          ],
+          "ascensionPerks": [
+            "ap_technological_ascendancy",
+            "ap_one_vision",
+            "ap_synthetic_age"
+          ],
+          "technologies": [
+            "tech_powered_exoskeletons",
+            "tech_robomodding_m",
+            "tech_colonial_centralization",
+            "tech_galactic_administration"
+          ],
+          "ascensionTradition": "tradition_modularity",
+          "action": "第三树完成再取合成时代，按局势选模组作第四树。先改人口最多的研究星，确认新模板有岗位后再全境推广。"
+        },
+        "T3": {
+          "years": "2280+",
+          "hullId": "battleship",
+          "weaponId": "ENERGY_LANCE_2",
+          "technologies": [
+            "tech_cruisers",
+            "tech_battleships",
+            "tech_energy_lance_2",
+            "tech_kinetic_artillery_2"
+          ],
+          "fleet": "光矛战列与动能火炮配套，后方研究星不停产，前线船坞按实际损失补舰。小舰多时分配高追踪护航。"
+        }
+      },
+      "day1Checklist": [
+        {
+          "step": 1,
+          "action": "混合经济开局，核对个体智械消费品与组装支出。",
+          "why": "不能套格式塔的无人机政策。"
+        },
+        {
+          "step": 2,
+          "action": "把护卫留在母港，先探一条可设星港的边境。",
+          "why": "减少无人护航殖民船的风险。"
+        },
+        {
+          "step": 3,
+          "action": "优先发电区，确认已有组装岗，再排研究设施。",
+          "why": "量产与复制都需要实际组装基础。"
+        },
+        {
+          "step": 4,
+          "action": "用贸易补首批建设缺矿，留消费品预算，首年不预支派系收入。",
+          "why": "派系成立前凝聚力会低于成型估算。"
+        }
+      ],
+      "milestones": [
+        {
+          "years": "2200-2210",
+          "goal": "完成探索采纳，确保下一批机械人口有工作和住房。工程先看动力外骨骼、机械模板系统。"
+        },
+        {
+          "years": "2210-2225",
+          "goal": "比较组装和新增就业速度，至少留一批研究空岗。社会学预留星系管理，不要连续跳过殖民集中。"
+        },
+        {
+          "years": "2225-2245",
+          "goal": "完成治国后启动合成时代，提前准备铸造岗。改造项目分星执行，避免长期卡住工程研究。"
+        },
+        {
+          "years": "2245+",
+          "goal": "每次更新模板复核规模和活体金属。战列研究完成后批量换装，保留一队小舰屏卫。"
+        }
+      ],
+      "branches": [
+        {
+          "trigger": "机械模板没刷到",
+          "signal": "动力外骨骼未完成或工程池只有舰船",
+          "immediateActions": [
+            "先拿动力外骨骼",
+            "比较工业专长科学官并做短项目"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T2",
+            "priority": "保留机械版模板系统优先级，合成时代议程可用时补选项。",
+            "technologies": [
+              "tech_powered_exoskeletons",
+              "tech_robomodding_m"
+            ]
+          },
+          "tradeOff": "一轮舰船升级延后。"
+        },
+        {
+          "trigger": "人口到岗慢于组装",
+          "signal": "连续两期失业上升且住房紧张",
+          "immediateActions": [
+            "暂停额外组装建设",
+            "补住房与研究岗，再迁往缺工星"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "先发展成熟星，暂缓远距殖民。"
+          },
+          "tradeOff": "损失部分增长。"
+        },
+        {
+          "trigger": "近邻舰队越界",
+          "signal": "边境星港单独挡不住且战列遥远",
+          "immediateActions": [
+            "护卫集中在跳点一侧",
+            "停第二研究区，转合金与防御平台"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "保持混合，抢驱逐和星垒，推迟民用切换。",
+            "technologies": [
+              "tech_destroyers",
+              "tech_starbase_3"
+            ],
+            "policies": {
+              "economic_policy": "economic_policy_balanced"
+            }
+          },
+          "tradeOff": "科研转型晚一轮。"
+        }
+      ],
+      "pitfalls": [
+        {
+          "signal": "把议会制度当首月满额，凝聚力长期低于计划",
+          "stopLoss": "等派系实际成立并核对诉求，再预估第二树日期。"
+        },
+        {
+          "signal": "点液态金属关节后活体金属月净转负",
+          "stopLoss": "暂缓扩大组装，填冶金岗，核实哪些岗位实际产出活体金属。"
+        }
+      ],
+      "variants": [
+        {
+          "when": "房规禁议会制度",
+          "replace": {
+            "civics": [
+              "civic_individual_machine_replication",
+              "civic_meritocracy"
+            ]
+          },
+          "action": "先拿精英政治，凝聚力由岗位供给，第三槽照常补技术治国。"
+        }
+      ]
+    },
+    {
+      "id": "arc_machine_modularity",
+      "name": "电弧智械 · 熔炉模组",
+      "group": "machine_intelligence",
+      "archetype": "轨道工业",
+      "tracks": {
+        "rush": "B",
+        "mp30": "S",
+        "crisis25x": "S",
+        "beginner": "C"
+      },
+      "apm": "中",
+      "rng": "中",
+      "requiredDlcs": [
+        "The Machine Age",
+        "Synthetic Dawn"
+      ],
+      "summary": "先让母星电网承担舰队离港，再用第二座熔炉争巨型结构工程，模组路线把矿产转为科研与舰队。",
+      "evidenceIds": [
+        "arc-second",
+        "arc-overdraw",
+        "maintenance",
+        "ota-scale",
+        "machine-budget",
+        "synthetic-window",
+        "modular-metal",
+        "deficit-energy",
+        "bypass"
+      ],
+      "timeline": {
+        "T0": {
+          "year": 2200,
+          "species": "MACHINE",
+          "speciesClass": "MACHINE",
+          "habitability": "trait_wet_planet_preference",
+          "shipCategory": "default",
+          "yardCategory": "default",
+          "authority": "auth_machine_intelligence",
+          "ethics": [
+            "ethic_gestalt_consciousness"
+          ],
+          "origin": "origin_arc_welders",
+          "civics": [
+            "civic_machine_maintenance_protocols",
+            "civic_machine_replication"
+          ],
+          "traits": [
+            "trait_robot_logic_engines",
+            "trait_robot_mass_produced",
+            "trait_robot_high_bandwidth"
+          ],
+          "policies": {
+            "drone_policy": "drone_policy_balanced"
+          }
+        },
+        "T1": {
+          "years": "2215-2225",
+          "addCivic": "civic_machine_ota_updates",
+          "requiresTech": "tech_galactic_administration",
+          "policies": {
+            "drone_policy": "drone_policy_thinker"
+          },
+          "action": "第三槽加空中下载升级。按低级子个体产出下降两成重算发电，仍有余量再选专注制造。"
+        },
+        "T2": {
+          "years": "2230-2250",
+          "targetYears": "2235-2250",
+          "traditions": [
+            {
+              "id": "tradition_statecraft",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_prosperity",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_synchronicity",
+              "mode": "complete"
+            }
+          ],
+          "ascensionPerks": [
+            "ap_technological_ascendancy",
+            "ap_imperial_prerogative",
+            "ap_synthetic_age"
+          ],
+          "technologies": [
+            "tech_powered_exoskeletons",
+            "tech_robomodding_m",
+            "tech_orbital_arc_furnace",
+            "tech_mega_engineering"
+          ],
+          "ascensionTradition": "tradition_modularity",
+          "action": "确认初始电弧熔炉科技，第二座开工时看巨型结构工程选项。三树完成取合成时代，局势走模组作为第四树，活体金属稳定后再加组装。"
+        },
+        "T3": {
+          "years": "2280+",
+          "hullId": "battleship",
+          "weaponId": "ARC_EMITTER_2",
+          "technologies": [
+            "tech_cruisers",
+            "tech_battleships",
+            "tech_arc_emitter_2",
+            "tech_zero_point_power",
+            "tech_starbase_5"
+          ],
+          "fleet": "用聚能电弧战列远距齐射，按敌硬化换光矛。巨构常规研究线另备零点能源、擎天堡和战列舰，不挤占前线补舰。"
+        }
+      },
+      "day1Checklist": [
+        {
+          "step": 1,
+          "action": "均衡生产，展开母星电费并记录熔炉维护。",
+          "why": "矿产收益不能支付每月能耗。"
+        },
+        {
+          "step": 2,
+          "action": "初始护卫停港，记录离港前后维护差额，科研船找第二颗熔融星球。",
+          "why": "实战出航和第二座熔炉都会挤电网。"
+        },
+        {
+          "step": 3,
+          "action": "先建发电区，再补矿站，维护岗只开到舒适度够用。",
+          "why": "防止组装与矿产扩建同时压垮供电。"
+        },
+        {
+          "step": 4,
+          "action": "缺矿只买一轮，贸易库存优先留给应急能源。",
+          "why": "能源短缺会拖累计算岗位和常规舰。"
+        }
+      ],
+      "milestones": [
+        {
+          "years": "2200-2210",
+          "goal": "按星系可利用天体数选第二炉候选，记录升级前后维护。至少保留一轮护卫补损的合金。"
+        },
+        {
+          "years": "2210-2225",
+          "goal": "社会学追星系管理。只有在离港且升级后电量仍为正时才开启第二炉，核对巨构选项出现与否。"
+        },
+        {
+          "years": "2225-2245",
+          "goal": "拿到机械模板和第三飞升槽，启动合成时代。铸造星先把活体金属供给做正，研究星再改造。"
+        },
+        {
+          "years": "2245+",
+          "goal": "确认战列与巨构研究进度，危机路线先建双线船坞，再用工业盈余升级低回报星系。"
+        }
+      ],
+      "branches": [
+        {
+          "trigger": "熔炉升级将爆电",
+          "signal": "升级维护加离港电费大于月净能源",
+          "immediateActions": [
+            "暂停下一阶段熔炉",
+            "回填发电，必要时用贸易小单补电"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "临时专注精炼，等电网恢复再回均衡。",
+            "policies": {
+              "drone_policy": "drone_policy_worker"
+            }
+          },
+          "tradeOff": "高级岗位减产，研究变慢。"
+        },
+        {
+          "trigger": "附近熔融星系贫瘠",
+          "signal": "候选星系可利用天体少且远离边防",
+          "immediateActions": [
+            "先把第一炉覆盖的矿站建全",
+            "探第二条航道，停止为低回报点争地"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "先做模板与成熟星工业，二炉延期。",
+            "technologies": [
+              "tech_robomodding_m"
+            ]
+          },
+          "tradeOff": "巨构保底选项推迟。"
+        },
+        {
+          "trigger": "巨构科技未出现",
+          "signal": "已建第二座但工程仍找不到巨型结构工程",
+          "immediateActions": [
+            "查已研究及固定选项，确认不是在升第一座",
+            "走常规前置，按星堡与舰船科技补缺"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T2",
+            "priority": "优先零点能源、擎天堡与战列舰，保留研究选项。",
+            "technologies": [
+              "tech_zero_point_power",
+              "tech_starbase_5",
+              "tech_battleships",
+              "tech_mega_engineering"
+            ]
+          },
+          "tradeOff": "常规研究周期长于起源捷径。"
+        }
+      ],
+      "pitfalls": [
+        {
+          "signal": "升级前月净正，出港后库存却连跌",
+          "stopLoss": "按出航工况留三个月缓冲，先取消后续建设计划。"
+        },
+        {
+          "signal": "专注制造后矿电同时为负且无法立即改政策",
+          "stopLoss": "先补低级子个体岗位，暂停扩组装，冷却后回均衡。"
+        }
+      ],
+      "variants": [
+        {
+          "when": "新手降低组装压力",
+          "replace": {
+            "civics": [
+              "civic_machine_maintenance_protocols",
+              "civic_machine_introspective"
+            ]
+          },
+          "action": "用自检替换快速复制者，给电网更多扩容时间，第三槽照旧。"
+        }
+      ]
+    },
+    {
+      "id": "devouring_bio_swarm",
+      "name": "噬杀蜂群 · 子嗣生物舰",
+      "group": "hive_mind",
+      "archetype": "捕食总体战",
+      "tracks": {
+        "rush": "S",
+        "mp30": "C",
+        "crisis25x": "A",
+        "beginner": "D"
+      },
+      "apm": "高",
+      "rng": "中",
+      "requiredDlcs": [
+        "Utopia",
+        "Overlord",
+        "Plantoids",
+        "BioGenesis"
+      ],
+      "summary": "子嗣随队，农业同时养舰与催化。集中吃下一个近邻，守住补给星后再转孵后。",
+      "evidenceIds": [
+        "swarm-war",
+        "offspring",
+        "hive-scale",
+        "bio-salvo",
+        "deficit-food",
+        "negative-budget",
+        "size-knee"
+      ],
+      "timeline": {
+        "T0": {
+          "year": 2200,
+          "species": "BIOLOGICAL",
+          "speciesClass": "ART",
+          "habitability": "trait_pc_continental_preference",
+          "shipCategory": "bio_ship",
+          "yardCategory": "bio_ship",
+          "authority": "auth_hive_mind",
+          "ethics": [
+            "ethic_gestalt_consciousness"
+          ],
+          "origin": "origin_progenitor_hive",
+          "civics": [
+            "civic_hive_devouring_swarm",
+            "civic_hive_catalytic_processing"
+          ],
+          "traits": [
+            "trait_rapid_breeders",
+            "trait_very_strong",
+            "trait_unruly",
+            "trait_solitary"
+          ],
+          "policies": {
+            "drone_policy": "drone_policy_balanced"
+          }
+        },
+        "T1": {
+          "years": "2215-2225",
+          "addCivic": "civic_hive_subsumed_will",
+          "requiresTech": "tech_galactic_administration",
+          "policies": {
+            "drone_policy": "drone_policy_worker"
+          },
+          "action": "第三槽加意志整合，迁工蜂补农岗。缺粮时优先专注精炼，工业不够时维持均衡。"
+        },
+        "T2": {
+          "years": "2230-2250",
+          "targetYears": "2232-2248",
+          "traditions": [
+            {
+              "id": "tradition_supremacy",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_unyielding",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_prosperity",
+              "mode": "complete"
+            }
+          ],
+          "ascensionPerks": [
+            "ap_one_vision",
+            "ap_imperial_prerogative",
+            "ap_engineered_evolution"
+          ],
+          "technologies": [
+            "tech_genome_mapping",
+            "tech_gene_tailoring",
+            "tech_weavers",
+            "tech_harbingers"
+          ],
+          "ascensionTradition": "tradition_purity",
+          "action": "三树完成后基因重塑走纯净，第四树服务核心蜂巢。核对织蛛到孵后的工程进度，先保食物正流量，再放大舰体。"
+        },
+        "T3": {
+          "years": "2280+",
+          "hullId": "harbinger_stage_1",
+          "weaponId": "TORPEDO_BIO_SWARMER_MISSILE_2",
+          "technologies": [
+            "tech_weavers",
+            "tech_harbingers",
+            "tech_swarmer_missiles_1",
+            "tech_swarmer_missiles_2"
+          ],
+          "fleet": "孵后鱼雷槽装生物旋风，远程队保留子嗣支援。颚蚁在前掩护，不把孵后导弹算作体型鱼雷。"
+        }
+      },
+      "day1Checklist": [
+        {
+          "step": 1,
+          "action": "均衡生产，检查催化子个体与生物舰两笔耗粮。",
+          "why": "两条生产线会争用同一份粮。"
+        },
+        {
+          "step": 2,
+          "action": "核对颚蚁和子嗣舰队，先合编停靠，科研船探最近猎物。",
+          "why": "生物舰开局不能照抄普通护卫舰，支援离队会暴露负修正。"
+        },
+        {
+          "step": 3,
+          "action": "先排农业区，确认子嗣巢穴和农岗有人，再扩大铸造。",
+          "why": "断粮会同时伤害生物舰与工业。"
+        },
+        {
+          "step": 4,
+          "action": "按国内市场实际可交易项目少量补粮，不预算星系市场收入。",
+          "why": "噬杀蜂群没有泛星系贸易市场兜底。"
+        }
+      ],
+      "milestones": [
+        {
+          "years": "2200-2210",
+          "goal": "首采至高，找到可一线推进的目标。达到能连续补一轮颚蚁且粮仓不减再出发。"
+        },
+        {
+          "years": "2210-2225",
+          "goal": "攻占首个补给点立即补农岗和当地防御，避免分兵。殖民集中之后优先星系管理。"
+        },
+        {
+          "years": "2225-2245",
+          "goal": "解锁织蛛后找孵后，提前准备旋风导弹。第三树收尾后走基因重塑，先留一支守家队。"
+        },
+        {
+          "years": "2245+",
+          "goal": "设两处生物舰补充点，每路出击前核对子嗣覆盖和食物续航。核心蜂巢优先减人口规模。"
+        }
+      ],
+      "branches": [
+        {
+          "trigger": "被两侧夹击",
+          "signal": "两支敌舰同时靠近不同入口",
+          "immediateActions": [
+            "主力与子嗣集中在工业侧",
+            "另一侧用瞭望台和星港拖延"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "提前筑防，放弃第二线进攻。",
+            "technologies": [
+              "tech_starbase_3"
+            ]
+          },
+          "tradeOff": "可能丢外矿，避免主力失去支援。"
+        },
+        {
+          "trigger": "粮食供给崩溃",
+          "signal": "补舰后月净食物为负且短于农业施工期",
+          "immediateActions": [
+            "停新舰与新增催化岗",
+            "迁工蜂到农岗，核对国内市场可用余额"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "切专注精炼，下一仗等库存回稳。",
+            "policies": {
+              "drone_policy": "drone_policy_worker"
+            }
+          },
+          "tradeOff": "合金与科研短期下降。"
+        },
+        {
+          "trigger": "孵后未出现",
+          "signal": "已见旋风而舰坞仍只能造小型生物舰",
+          "immediateActions": [
+            "先补织蛛科技",
+            "颚蚁继续驻守，短项目换工程选项"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T2",
+            "priority": "推迟远征，孵后研究完成才切远程队。",
+            "technologies": [
+              "tech_weavers",
+              "tech_harbingers"
+            ]
+          },
+          "tradeOff": "第一次换装推迟。"
+        }
+      ],
+      "pitfalls": [
+        {
+          "signal": "分舰后航速、命中同时大跌",
+          "stopLoss": "停在受支援的星系重新合队，补齐子嗣再出击。"
+        },
+        {
+          "signal": "占领后按全部外星人口估算农产",
+          "stopLoss": "噬杀会吞噬异种，改按本族实际可调工蜂安排星球。"
+        }
+      ],
+      "variants": [
+        {
+          "when": "联机禁总体战",
+          "replace": {
+            "civics": [
+              "civic_hive_one_mind",
+              "civic_hive_catalytic_processing"
+            ]
+          },
+          "action": "用唯一意志替代噬杀，取消捕食战，按普通宣战与外交规则发展。"
+        }
+      ]
+    },
+    {
+      "id": "primal_beastmasters_fauna",
+      "name": "野性呼唤 · 博物兽群",
+      "group": "organic",
+      "archetype": "捕获与培育",
+      "tracks": {
+        "rush": "C",
+        "mp30": "A",
+        "crisis25x": "B",
+        "beginner": "C"
+      },
+      "apm": "高",
+      "rng": "高",
+      "requiredDlcs": [
+        "Grand Archive",
+        "Plantoids",
+        "BioGenesis"
+      ],
+      "summary": "让起始变形虫守家，先驯化后博物。捕获并保留可繁育样本，见到虚空虫再规划超大型变异。",
+      "evidenceIds": [
+        "primal-snare",
+        "beast-cost",
+        "archives",
+        "worm-ambush",
+        "deficit-food",
+        "catalytic-input"
+      ],
+      "timeline": {
+        "T0": {
+          "year": 2200,
+          "species": "BIOLOGICAL",
+          "speciesClass": "PLANT",
+          "habitability": "trait_pc_tropical_preference",
+          "shipCategory": "bio_ship",
+          "yardCategory": "space_fauna",
+          "authority": "auth_democratic",
+          "ethics": [
+            "ethic_fanatic_militarist",
+            "ethic_materialist"
+          ],
+          "origin": "origin_primal_calling",
+          "civics": [
+            "civic_beastmasters",
+            "civic_catalytic_processing"
+          ],
+          "traits": [
+            "trait_agrarian",
+            "trait_intelligent",
+            "trait_natural_sociologists",
+            "trait_unruly",
+            "trait_solitary"
+          ],
+          "policies": {
+            "economic_policy": "economic_policy_balanced",
+            "space_fauna_growth": "controlled_space_fauna_growth"
+          }
+        },
+        "T1": {
+          "years": "2215-2225",
+          "addCivic": "civic_distinguished_admiralty",
+          "requiresTech": "tech_galactic_administration",
+          "policies": {
+            "space_fauna_growth": "excessive_space_fauna_growth"
+          },
+          "action": "第三槽加卓越海军。样本、容量、食物都充足且能承受政策代价时转过度生长，否则保持受控。"
+        },
+        "T2": {
+          "years": "2230-2250",
+          "targetYears": "2238-2250",
+          "traditions": [
+            {
+              "id": "tradition_domestication",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_archivism",
+              "mode": "complete"
+            },
+            {
+              "id": "tradition_supremacy",
+              "mode": "complete"
+            }
+          ],
+          "ascensionPerks": [
+            "ap_one_vision",
+            "ap_technological_ascendancy",
+            "ap_engineered_evolution"
+          ],
+          "technologies": [
+            "tech_gravity_wells",
+            "tech_alien_cloning",
+            "tech_controlled_mutations",
+            "tech_improved_incubators"
+          ],
+          "ascensionTradition": "tradition_mutation",
+          "action": "完成至高后用第三槽走基因重塑，第四树选变异。兽舰的可控变异要单独研究，查人工繁育和改进孵化器，勿将物种飞升当成兽舰槽位。"
+        },
+        "T3": {
+          "years": "2280+",
+          "hullId": "voidworms_titan",
+          "weaponId": "DEVASTATOR_BIO_TORPEDOES_EXTRA_LARGE",
+          "technologies": [
+            "tech_improved_incubators",
+            "tech_metabolic_gases",
+            "tech_controlled_mutations",
+            "tech_torpedoes_3"
+          ],
+          "fleet": "能培育虚空三头虫并开放超大型槽后再上毁灭者生物鱼雷，守跳点打大舰。样本不足时沿用成熟变形虫，远征不拿珍稀种试错。"
+        }
+      },
+      "day1Checklist": [
+        {
+          "step": 1,
+          "action": "保持混合经济与受控生长，检查兽坞和初始基因物质。",
+          "why": "起始军舰已经换为太空变形虫。"
+        },
+        {
+          "step": 2,
+          "action": "变形虫留守，科研船带捕获准备寻找安全兽群。",
+          "why": "不要拆掉唯一的早期防线去盲追高危样本。"
+        },
+        {
+          "step": 3,
+          "action": "先建农业区，确认人工繁育与重力陷阱的已研究状态。",
+          "why": "兽群扩编和催化岗位会同时占粮。"
+        },
+        {
+          "step": 4,
+          "action": "贸易优先补粮和一轮建设矿，暂缓购买人工军舰所需合金。",
+          "why": "万兽之王对人工舰有额外造价和维护惩罚。"
+        }
+      ],
+      "milestones": [
+        {
+          "years": "2200-2210",
+          "goal": "驯化先采纳，完成一次捕获与克隆，记录样本和剩余容量。见可控变异优先，不为稀有兽跨越敌境。"
+        },
+        {
+          "years": "2210-2225",
+          "goal": "有展品再开博物。选一种容易补充的主力，在兽坞复核维护和成长期后才加速繁育。"
+        },
+        {
+          "years": "2225-2245",
+          "goal": "完成至高，确保有两批可轮换兽群。生物路线走变异，兽群另追改进孵化器与代谢气体。"
+        },
+        {
+          "years": "2245+",
+          "goal": "先用已有种群满编，三头虫只在有培育链时追加。超大型变异按敌舰体型与射程重配。"
+        }
+      ],
+      "branches": [
+        {
+          "trigger": "没有虚空虫",
+          "signal": "邻近航道已探完仍无目标样本",
+          "immediateActions": [
+            "保留普通变形虫基因",
+            "先育成可补充的主力，扩大安全探勘圈"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T3",
+            "priority": "沿用变形虫作战，等样本和科技齐全再转三头虫。",
+            "technologies": [
+              "tech_controlled_mutations"
+            ]
+          },
+          "tradeOff": "放弃早期大型兽爆发。"
+        },
+        {
+          "trigger": "兽群耗粮超标",
+          "signal": "过度生长后粮仓撑不到下一次成熟",
+          "immediateActions": [
+            "暂停追加繁育",
+            "填农岗并压低催化用粮"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T1",
+            "priority": "冷却后恢复受控，把第二批兽群延后。",
+            "policies": {
+              "space_fauna_growth": "controlled_space_fauna_growth"
+            }
+          },
+          "tradeOff": "扩军曲线变慢。"
+        },
+        {
+          "trigger": "变异槽未开",
+          "signal": "克隆完成但设计器不能装超大型变异",
+          "immediateActions": [
+            "查人工繁育和可控变异",
+            "核实样本阶段与可用槽位，先用基础兽群"
+          ],
+          "pivotTimelinePatch": {
+            "stage": "T2",
+            "priority": "优先可控变异，延后鱼雷研究。",
+            "technologies": [
+              "tech_alien_cloning",
+              "tech_controlled_mutations"
+            ]
+          },
+          "tradeOff": "近门伏击计划延迟。"
+        }
+      ],
+      "pitfalls": [
+        {
+          "signal": "兽坞队列误排高价人工舰",
+          "stopLoss": "核对舰种与实际造价，空出预算给可复制的兽群。"
+        },
+        {
+          "signal": "唯一高阶样本尚不能稳定补充就要出战",
+          "stopLoss": "保留育种来源，先让常见兽种试探点防与射程。"
+        }
+      ],
+      "variants": [
+        {
+          "when": "无 Plantoids",
+          "replace": {
+            "civics": [
+              "civic_beastmasters",
+              "civic_meritocracy"
+            ],
+            "speciesClass": "HUM"
+          },
+          "action": "改用人型外观与精英政治，工业改采矿供给，第三槽仍选卓越海军。"
+        }
+      ]
+    }
+  ]
+}
