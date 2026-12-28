@@ -122,7 +122,55 @@ function communityScaleImpact(totalMods) {
   return -scale * 2;
 }
 
-function scoreBuild(totalMods, warnings, { ctx, speciesTraits, hasWeapon, formatModifierValue }) {
+// 首屏仍只请求原有核心文件。构筑齐备后共享一次规则请求，额外指标在首次读取时才采样。
+let strengthRules, pendingStrengthRules;
+function attachProjection(report, totalMods, opts) {
+  const {ctx, db = typeof DB === "undefined" ? null : DB} = opts;
+  if (!db || !ctx.origin || !ctx.authority || typeof Scoring === "undefined") return report;
+  const rules = opts.rules || db.gameplay_defines || strengthRules;
+  if (!rules && typeof window !== "undefined" && window.__fetchDataset) {
+    pendingStrengthRules ??= window.__fetchDataset("gameplay_defines").then(data=>strengthRules=data)
+      .catch(()=>{ pendingStrengthRules = null; return null; });
+    report.ready = pendingStrengthRules;
+  }
+  const state = structuredStrengthState(ctx);
+  let projection;
+  function read(key) {
+    const data = rules || strengthRules;
+    if (!data) return undefined;
+    if (!projection) {
+      const engine = Scoring.createEngine(db,data);
+      // 预览已含创始种族、传统和飞升，不能把终局总表再次叠到开局。
+      const plan = engine.simulation.prepare(state,{});
+      const scheduled = new Set(plan.events.flatMap(e=>Object.keys(e.mods)));
+      const mark = mods=>Object.keys(mods || {}).forEach(k=>scheduled.add(k));
+      for (const {tree} of plan.actions) {
+        mark(tree.total_modifiers);
+        for (const node of [tree.adopt,...tree.traditions,tree.finish])
+          for (const swap of node?.swaps || []) mark(swap.modifiers);
+      }
+      for (const id of state.ascensionPerks || []) mark(engine.simulation.get("ascension_perks",id)?.modifiers);
+      const extra = Object.fromEntries(Object.entries(totalMods).filter(([k])=>!scheduled.has(k)));
+      projection = engine.evaluate(state,{...opts,modifiers:{...extra,...opts.modifiers}});
+    }
+    return projection[key];
+  }
+  for (const key of ["tracks","timeline","apm","rng","diagnostics","traitEfficiency","mechanics"])
+    Object.defineProperty(report,key,{enumerable:true,get:()=>read(key)});
+  report.engineVersion = Scoring.engineVersion;
+  return report;
+}
+
+function structuredStrengthState(ctx) {
+  // STATE 在下一次点击时会原地变更。只保存引擎输入，避免拷贝推演历史和舰船缓存。
+  const state = {...ctx,policies:{...ctx.policies},secondary:{...ctx.secondary}};
+  for (const key of ["traits","civics","ethics","traditions","ascensionPerks","tenets","disabledDlc"])
+    state[key] = [...(ctx[key] || [])];
+  return state;
+}
+
+function scoreBuild(totalMods, warnings, opts) {
+  const { ctx, speciesTraits, hasWeapon, formatModifierValue } = opts;
   const trads = ctx.traditions || [];
   const perks = ctx.ascensionPerks || [];
   const civics = ctx.civics || [];
@@ -179,8 +227,6 @@ function scoreBuild(totalMods, warnings, { ctx, speciesTraits, hasWeapon, format
       if (trads.some((t) => t.startsWith("tradition_psionics") || t.startsWith("tradition_genetics"))) score += 0.15;
     } else if (name === "凝聚力飞升") {
       score += trads.length * 0.04 + perks.length * 0.05;
-    } else if (name === "经济滚雪球") {
-      score += traits.length * 0.03;
     } else if (name === "舰队征服") {
       if (hasWeapon) score += 0.15;
       if (ethics.some((e) => e.includes("militarist"))) score += 0.1;
@@ -219,14 +265,13 @@ function scoreBuild(totalMods, warnings, { ctx, speciesTraits, hasWeapon, format
   const econReason = `经济修正折算 ${econRaw.toFixed(1)} · 科技修正折算 ${techRaw.toFixed(1)}（产出/岗位效率 + 研究速度与科研产出）`;
   const milReason = `军事修正折算 ${milRaw.toFixed(1)}（射速 ${formatModifierValue("ship_fire_rate_mult", totalMods.ship_fire_rate_mult || 0)} · 武器伤害 ${formatModifierValue("ship_weapon_damage", totalMods.ship_weapon_damage || 0)} · 容量 ${formatModifierValue("country_naval_cap_mult", totalMods.country_naval_cap_mult || 0)} · 指挥 ${formatModifierValue("command_limit_mult", totalMods.command_limit_mult || 0)}）`;
 
-  // ④ 可替换性/锁定与规模代价（社区 4.6 明确"不可移除"降档；规模惩罚是硬性成本）
-  // 锁定扣分只对有机体适用：失控机仆/同化者等是格式塔核心玩法，不该用有机体尺子扣
+  // 锁定与负面特质仅作提示，改革约束和实际经济代价由时间轴处理。
   const lockedCount = group === "有机体" ? civics.filter((id) => LOCKED_CIVICS_46.has(id)).length : 0;
   const negativeTraits = traits.filter((id) => {
     const tr = speciesTraits.find((x) => x.id === id);
     return tr && (tr.cost || 0) < 0;
   }).length;
-  const penalty = lockedCount * 0.5 + warnings.length * 0.6 + negativeTraits * 0.2;
+  const penalty = warnings.length * 0.6;
   const flexRaw = Math.max(0, formationScore + scaleImpact - penalty);
   const flexReason = `传统 ${trads.length}/7 · 飞升 ${perks.length}/8 · 锁定理念 ${lockedCount} · 冲突 ${warnings.length} · 负面特质 ${negativeTraits}${scaleImpact ? ` · 规模 ${scaleImpact > 0 ? "+" : ""}${scaleImpact.toFixed(1)}` : ""}`;
 
@@ -238,12 +283,12 @@ function scoreBuild(totalMods, warnings, { ctx, speciesTraits, hasWeapon, format
     { name: "军事效能", rating: tier46(milRaw / 2.2), reason: milReason },
     { name: "成型/门槛", rating: tier46(flexRaw * 2), reason: flexReason },
   ];
-  return {
+  return attachProjection({
     rows,
     overall: tier46Overall(Math.max(0, raw)),
     focus: focusName,
     group,
     detail: { core: coreReason, econ: econReason, mil: milReason, form: flexReason },
     raw,
-  };
+  },totalMods,opts);
 }
