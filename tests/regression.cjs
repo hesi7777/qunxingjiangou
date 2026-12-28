@@ -7,6 +7,8 @@ const vm = require("node:vm");
 const web = path.join(__dirname, "../web");
 const read = file => fs.readFileSync(path.join(web, file), "utf8");
 const files = fs.readdirSync(path.join(web, "data")).filter(f => f.endsWith(".json"));
+// 规则与指纹单独核验并参与资源版本计算，前端无需加载。
+const runtimeFiles = files.filter(f => !["gameplay_defines.json", "source_manifest.json"].includes(f));
 const logicOnly = process.argv.includes("--logic");
 const refreshAssets = process.argv.includes("--refresh-assets");
 assert.ok(!(refreshAssets && logicOnly),"刷新资源版本前必须执行完整回归");
@@ -59,6 +61,8 @@ const fail = new Set();
 const context = vm.createContext({
   document, location: {hash: ""}, history: {replaceState() {}}, navigator: {connection: {saveData: false}},
   logicOnly,
+  runtimeFiles,
+  checkM1: db => require("./m1.cjs")(db, readDataset("data/gameplay_defines.json"), readDataset("data/source_manifest.json")),
   console, assert, files, fail, requests, TextEncoder, TextDecoder, btoa, atob, Blob,
   setTimeout: (fn, ms) => ms === 500 || ms === 0 ? setTimeout(fn, 0) : setTimeout(fn, ms).unref(),
   clearTimeout, scrollTo() {},
@@ -88,7 +92,7 @@ async function verify() {
   assert.equal(requests["./data/meta.json"], 2);
   assert.equal(Object.keys(requests).length, CORE_FILES.length);
   assert.deepEqual(CORE_FILES, window.__coreFiles);
-  assert.equal([...ALL_DATA_FILES].sort().join(), files.map(f=>f.slice(0,-5)).sort().join());
+  assert.equal([...ALL_DATA_FILES].sort().join(), runtimeFiles.map(f=>f.slice(0,-5)).sort().join());
   const initial = JSON.stringify(STATE);
   // 索引按数组失效，重复 ID 和旧版 find 一样取第一条。
   const first = {id:"same",name:"first"};
@@ -207,7 +211,8 @@ async function verify() {
   assert.equal(isDataReady("static_modifiers"),false);
   // 仅完整回归显式加载剩余数据，检查全部数据和百科分类。
   await ensureData(CODEX_ONLY_FILES);
-  assert.equal(loadedFiles.size,files.length);
+  assert.equal(loadedFiles.size,runtimeFiles.length);
+  checkM1(DB);
   STATE.codexCat = "static_modifiers";
   renderCodex();
   const grid = $("#codexGrid");
