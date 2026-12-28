@@ -1,0 +1,2914 @@
+{
+  "schemaVersion": 1,
+  "targetGameVersion": "Corona Borealis v4.6.2 (9281)",
+  "generatedFromManifestVersion": "Corona Borealis v4.6.2 (9281)",
+  "tiers": {
+    "L1": "源码或可复核的条件算例，模型假设另注。",
+    "L2": "本机实测或赛事统计，仅对所列样本负责。",
+    "L3": "可追溯的社区高赞讨论和经验，保留口径分歧。",
+    "L4": "高风险或依赖特定条件的试验路线。"
+  },
+  "scope": "评级是编辑建议。rush 看早战，mp30 按前 30 年禁战，crisis25x 看 25 倍危机备战，beginner 看容错。版本指适配目标，指纹只覆盖清单中的实体，旧帖、模型、政策、信条和外部样本仍需人工复核。",
+  "entries": [
+    {
+      "id": "clone-grain",
+      "subjectType": "origin",
+      "subjectIds": [
+        "origin_clone_army"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L2",
+      "tracks": {
+        "rush": {
+          "rating": "S",
+          "comment": "先保粮再下单"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "提前锁住农岗"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "仅校准开局"
+        },
+        "beginner": {
+          "rating": "C",
+          "comment": "逐月看库存"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "水生克隆先核算断粮日，再增开催化岗位。",
+      "rationale": "2201 年初库存 138.83，月净食物 −22.02，静态续航约 6.3 个月。7 月 23 日该局仅余 5，停港也无法消除工业耗粮。",
+      "conditions": [
+        "种子 1051029310，大将，8 个模组，4 艘护卫舰停泊，沿用原岗位"
+      ],
+      "counterExamples": [
+        "迁岗、买粮或非催化开局都要重算，不能推成必然在七月断粮。"
+      ],
+      "sources": [
+        {
+          "type": "measurement",
+          "label": "本机水生克隆校准",
+          "ref": "measurements/20261227-162819-361755/实测校准.md",
+          "note": "同一战役五个时点，非独立重复，存档记录八个模组。"
+        },
+        {
+          "type": "source",
+          "label": "克隆大军",
+          "ref": "common/governments/civics/00_origins.txt",
+          "note": "origin_clone_army"
+        },
+        {
+          "type": "source",
+          "label": "催化加工",
+          "ref": "common/governments/civics/00_civics.txt",
+          "note": "civic_catalytic_processing"
+        },
+        {
+          "type": "source",
+          "label": "水生",
+          "ref": "common/traits/02_species_traits_basic_characteristics.txt",
+          "note": "trait_aquatic"
+        },
+        {
+          "type": "source",
+          "label": "shortages",
+          "ref": "common/situations/02_deficit_situations.txt",
+          "note": "shortages.situation_food_deficit"
+        }
+      ],
+      "watchedFingerprints": {
+        "origins:origin_clone_army": "8311470c8e779efa727a6fbb0534f428e1086f4bc264096b8a5789cfa069e283",
+        "civics:civic_catalytic_processing": "22da851d088464d6d1947b2a0d569920d1d62fcac39e92d3f17cf9169676c029",
+        "species_traits:trait_aquatic": "c36667a211eb6934cc1dbdc0c03c76709f5974c92f96ef0cd17898aefed062bf",
+        "gameplay_defines:shortages.situation_food_deficit": "46d66d326a994e483de728b922c13c59694b283748f9b798b9514f88761f119d"
+      }
+    },
+    {
+      "id": "clone-dock",
+      "subjectType": "tradition",
+      "subjectIds": [
+        "tradition_supremacy"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L2",
+      "tracks": {
+        "rush": {
+          "rating": "S",
+          "comment": "缩短补舰"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "战前卡完工"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "仅看吞吐"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "可用船坞核实"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "先查船坞吞吐，再把合金库存换算为舰数。",
+      "rationale": "同局至高采纳使舰容从 58 变 78，造船大师后报价从 60 天降到 48 天，60 ÷ 1.25 = 48，单舰报价仍为 110 合金。",
+      "conditions": [
+        "水生克隆预设同一设计，2203.09.05 战前面板"
+      ],
+      "counterExamples": [
+        "第七艘仍在建，48 天是报价，不能当成已交付记录。"
+      ],
+      "sources": [
+        {
+          "type": "measurement",
+          "label": "本机水生克隆校准",
+          "ref": "measurements/20261227-162819-361755/实测校准.md",
+          "note": "同一战役五个时点，非独立重复，存档记录八个模组。"
+        },
+        {
+          "type": "source",
+          "label": "至高",
+          "ref": "common/traditions/00_supremacy.txt",
+          "note": "tradition_supremacy"
+        },
+        {
+          "type": "source",
+          "label": "克隆大军",
+          "ref": "common/governments/civics/00_origins.txt",
+          "note": "origin_clone_army"
+        },
+        {
+          "type": "source",
+          "label": "护卫舰",
+          "ref": "common/ship_sizes/00_ship_sizes.txt",
+          "note": "corvette"
+        }
+      ],
+      "watchedFingerprints": {
+        "traditions:tradition_supremacy": "a759e70ba18b84e2edc614fc76ddd17e1935a04f354bc77db93a4f4c90523a6d",
+        "origins:origin_clone_army": "8311470c8e779efa727a6fbb0534f428e1086f4bc264096b8a5789cfa069e283",
+        "ships:corvette": "904537ac9187ce9fcb46301bce8722af0aee6814280fb0b8d54c5fb1da927abd"
+      }
+    },
+    {
+      "id": "clone-path",
+      "subjectType": "ascension_perk",
+      "subjectIds": [
+        "ap_engineered_evolution"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "先打首仗"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "等基因分支"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "留改造空间"
+        },
+        "beginner": {
+          "rating": "C",
+          "comment": "易误判锁定"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "克隆大军能绕过普通两槽门槛，仍要先解决基因锁。",
+      "rationale": "基因重塑对克隆起源另查恢复生育或完全潜能标记，且需要空传统栏。克隆树提供克隆仓维护减免，不能用它反推初始仓位。",
+      "conditions": [
+        "完成克隆剧情分支，启用生物创世纪路线"
+      ],
+      "counterExamples": [
+        "未作剧情选择、已走义体或没有空树位时不能照表点。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "基因重塑",
+          "ref": "common/ascension_perks/00_ascension_paths.txt",
+          "note": "ap_engineered_evolution"
+        },
+        {
+          "type": "source",
+          "label": "克隆大军",
+          "ref": "common/governments/civics/00_origins.txt",
+          "note": "origin_clone_army"
+        },
+        {
+          "type": "source",
+          "label": "克隆",
+          "ref": "common/traditions/01_cloning.txt",
+          "note": "tradition_cloning"
+        }
+      ],
+      "watchedFingerprints": {
+        "ascension_perks:ap_engineered_evolution": "4e5f8d99ab2d82af81204e212e27b46c926ad319b85aeb1a16a20e3176525d4c",
+        "origins:origin_clone_army": "8311470c8e779efa727a6fbb0534f428e1086f4bc264096b8a5789cfa069e283",
+        "traditions:tradition_cloning": "15372bbbee9596581e50d83acc6cbe0cf7134866176556be9ec35c9032111f1c"
+      }
+    },
+    {
+      "id": "catalytic-input",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_catalytic_processing"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "A",
+          "comment": "矿留给基建"
+        },
+        "mp30": {
+          "rating": "S",
+          "comment": "集中扩农"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "看粮食后劲"
+        },
+        "beginner": {
+          "rating": "C",
+          "comment": "易低估消耗"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "催化加工要同时给铸造和消费品岗位备粮。",
+      "rationale": "工业岗位的矿物维护换成食物，扩一个工业区后要看两类工人的总投入，不能只从合金增量估算。",
+      "conditions": [
+        "有农业岗位和 Plantoids，工业岗位有人就职"
+      ],
+      "counterExamples": [
+        "缺粮局势下相关岗位还有条件减益，买矿无助于解除它。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "催化加工",
+          "ref": "common/governments/civics/00_civics.txt",
+          "note": "civic_catalytic_processing"
+        },
+        {
+          "type": "source",
+          "label": "shortages",
+          "ref": "common/situations/02_deficit_situations.txt",
+          "note": "shortages.situation_food_deficit"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_catalytic_processing": "22da851d088464d6d1947b2a0d569920d1d62fcac39e92d3f17cf9169676c029",
+        "gameplay_defines:shortages.situation_food_deficit": "46d66d326a994e483de728b922c13c59694b283748f9b798b9514f88761f119d"
+      }
+    },
+    {
+      "id": "ocean-budget",
+      "subjectType": "trait",
+      "subjectIds": [
+        "trait_aquatic"
+      ],
+      "groups": [
+        "organic",
+        "megacorp"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "A",
+          "comment": "海洋母星受益"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "先看保障球"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "扩张看气候"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "慎选旱球"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "把水生与孤僻放在同一张住房表上比较。",
+      "rationale": "水生耗 2 点，海洋星住房使用 −10%，可抵孤僻的 +10%。非潮湿星球水生自身又加 30% 住房使用并减 20% 宜居性。",
+      "conditions": [
+        "水生物种包，海洋偏好，未计水之心与其他修正"
+      ],
+      "counterExamples": [
+        "普通潮湿星球不等于海洋星，不能照搬住房抵消。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "水生",
+          "ref": "common/traits/02_species_traits_basic_characteristics.txt",
+          "note": "trait_aquatic"
+        },
+        {
+          "type": "source",
+          "label": "孤僻",
+          "ref": "common/traits/04_species_traits.txt",
+          "note": "trait_solitary"
+        }
+      ],
+      "watchedFingerprints": {
+        "species_traits:trait_aquatic": "c36667a211eb6934cc1dbdc0c03c76709f5974c92f96ef0cd17898aefed062bf",
+        "species_traits:trait_solitary": "9f78a33c1ec07efa8d7a9ac6001b0eea77d5135ad7ecbb97e6c2b6d6ae9ac5c5"
+      }
+    },
+    {
+      "id": "negative-budget",
+      "subjectType": "trait",
+      "subjectIds": [
+        "trait_unruly",
+        "trait_solitary"
+      ],
+      "groups": [
+        "organic",
+        "megacorp",
+        "hive_mind"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "A",
+          "comment": "换开局特质"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "换科研岗位"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "后期应复算"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "留住房余量"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "桀骜不驯与孤僻合计返还 3 点，也占两个特质位。",
+      "rationale": "前者将物种规模提高 10%，后者使住房需求增加 10%。按每人口 0.005 基础规模，5000 同种人口的前者增量约 2.5。",
+      "conditions": [
+        "无其他规模修正，物种允许两项负面特质"
+      ],
+      "counterExamples": [
+        "人口滚大、栖息地拥挤或可选格不足时，先去掉最昂贵的负担。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "桀骜不驯",
+          "ref": "common/traits/04_species_traits.txt",
+          "note": "trait_unruly、trait_solitary"
+        },
+        {
+          "type": "source",
+          "label": "empire_size",
+          "ref": "common/defines/00_defines.txt",
+          "note": "empire_size.EMPIRE_SIZE_FROM_POPS"
+        }
+      ],
+      "watchedFingerprints": {
+        "species_traits:trait_unruly": "e5026541e1a01682759ac12f3fc7a5be4f4db1a6e52981346b7b8e279ae1c535",
+        "species_traits:trait_solitary": "9f78a33c1ec07efa8d7a9ac6001b0eea77d5135ad7ecbb97e6c2b6d6ae9ac5c5",
+        "gameplay_defines:empire_size.EMPIRE_SIZE_FROM_POPS": "07e17407c7918077774d46219a18f93114e778efe79c5e70ffffcc9784c2e75e"
+      }
+    },
+    {
+      "id": "workforce",
+      "subjectType": "mechanic",
+      "subjectIds": [
+        "trait_intelligent",
+        "civic_meritocracy"
+      ],
+      "groups": [
+        "organic",
+        "individual_machine"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "军费先行"
+        },
+        "mp30": {
+          "rating": "S",
+          "comment": "专家集中"
+        },
+        "crisis25x": {
+          "rating": "S",
+          "comment": "后期继续放大"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "先看就业"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "额外劳动力与岗位产出分开相乘，同类劳动力先相加。",
+      "rationale": "按本站推演，聪慧让研究岗位劳动力 +10%，精英政治让专家产出 +10%。其余乘数取 1，100 基准得到 100 × 1.10 × 1.10 = 121。",
+      "conditions": [
+        "有机研究专家同时吃到两项，独立乘区是项目模型口径"
+      ],
+      "counterExamples": [
+        "智械换逻辑引擎，空岗没有收益，已含同类加成时边际值会变。"
+      ],
+      "sources": [
+        {
+          "type": "model",
+          "label": "月度经济模型",
+          "ref": "web/campaign.js",
+          "note": "核对 workforce 与研究岗位有效劳动量，乘算示例仅为数学推演。"
+        },
+        {
+          "type": "source",
+          "label": "聪慧",
+          "ref": "common/traits/04_species_traits.txt",
+          "note": "trait_intelligent"
+        },
+        {
+          "type": "source",
+          "label": "精英政治",
+          "ref": "common/governments/civics/00_civics.txt",
+          "note": "civic_meritocracy"
+        }
+      ],
+      "watchedFingerprints": {
+        "species_traits:trait_intelligent": "e4b9c26741d047e6c249e1c6900d51e9bf5d52384a7d0964e770263c1a3af24e",
+        "civics:civic_meritocracy": "b60138cda509f66d7aa47c319557f6208e5211134ffb2881e36db1f45ca71563"
+      }
+    },
+    {
+      "id": "size-knee",
+      "subjectType": "economy_rule",
+      "subjectIds": [
+        "empire_size.EMPIRE_SIZE_BASE",
+        "empire_size.EMPIRE_SIZE_FROM_COLONIES",
+        "empire_size.EMPIRE_SIZE_TECH_COST_PENALTY",
+        "empire_size.EMPIRE_SIZE_TRADITION_COST_PENALTY"
+      ],
+      "groups": [
+        "organic",
+        "megacorp",
+        "individual_machine",
+        "machine_intelligence",
+        "hive_mind"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "抢关键通道"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "延后低效边球"
+        },
+        "crisis25x": {
+          "rating": "S",
+          "comment": "比较净进度"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "少铺空殖民地"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "扩张前比较新增科研与规模成本。",
+      "rationale": "基础线 100，殖民地基础规模 20。在线上且无修正时，新球仅殖民地项给科研和传统各增加 4 个百分点成本，另计人口等。",
+      "conditions": [
+        "超过基础线，使用原始规模系数"
+      ],
+      "counterExamples": [
+        "已有折扣或新球立刻贡献大量研究时，不能只凭规模拒绝殖民。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "empire_size",
+          "ref": "common/defines/00_defines.txt",
+          "note": "empire_size.EMPIRE_SIZE_BASE、empire_size.EMPIRE_SIZE_FROM_COLONIES、empire_size.EMPIRE_SIZE_TECH_COST_PENALTY、empire_size.EMPIRE_SIZE_TRADITION_COST_PENALTY、empire_size.EMPIRE_SIZE_FROM_POPS"
+        }
+      ],
+      "watchedFingerprints": {
+        "gameplay_defines:empire_size.EMPIRE_SIZE_BASE": "ad57366865126e55649ecb23ae1d48887544976efea46a48eb5d85a6eeb4d306",
+        "gameplay_defines:empire_size.EMPIRE_SIZE_FROM_COLONIES": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b",
+        "gameplay_defines:empire_size.EMPIRE_SIZE_TECH_COST_PENALTY": "8d938122d3904436fd32a463678148c7b7595bf667f263a65ab79059e5833a21",
+        "gameplay_defines:empire_size.EMPIRE_SIZE_TRADITION_COST_PENALTY": "8d938122d3904436fd32a463678148c7b7595bf667f263a65ab79059e5833a21",
+        "gameplay_defines:empire_size.EMPIRE_SIZE_FROM_POPS": "07e17407c7918077774d46219a18f93114e778efe79c5e70ffffcc9784c2e75e"
+      }
+    },
+    {
+      "id": "elected-unity",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_parliamentary_system"
+      ],
+      "groups": [
+        "organic",
+        "individual_machine"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "先等派系"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "前置凝聚力"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "中期可换"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "看实收"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "民主制可以提前拿派系凝聚力，开局预算先按零计。",
+      "rationale": "议会制度使派系提早出现，派系产出修正 +20%，未满足诉求修正 +50%，首十年另有减产。",
+      "conditions": [
+        "民主制，实际成立派系并检查满意度"
+      ],
+      "counterExamples": [
+        "首年尚未产生派系的月份拿不到收益，不能保证某一日满额。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "议会制度",
+          "ref": "common/governments/civics/00_civics.txt",
+          "note": "civic_parliamentary_system"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_parliamentary_system": "59a38cfca57bf259a5534b4f12ff1e4cf0877fcc6e5eb3cb8e752facb2d8ece9"
+      }
+    },
+    {
+      "id": "navy-opening",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_distinguished_admiralty"
+      ],
+      "groups": [
+        "organic",
+        "individual_machine"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "S",
+          "comment": "首战火力"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "战前换入"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "舰队成形"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "先找目标"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "卓越海军适合把现成舰队投入连续战斗。",
+      "rationale": "射速 +10%、指挥上限 +20%、指挥官初始等级 +2。前两项分别改善持续输出与编队空间。",
+      "conditions": [
+        "军国思潮，有足够军舰且能接敌"
+      ],
+      "counterExamples": [
+        "无邻居或短时齐射即决胜时，射速和指挥空间兑现有限。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "卓越海军",
+          "ref": "common/governments/civics/00_civics.txt",
+          "note": "civic_distinguished_admiralty"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_distinguished_admiralty": "5dc149b5782c128db85481a19639431f10c3c0ac30a6a0761b88f38a3ef4bbe3"
+      }
+    },
+    {
+      "id": "knight-survey",
+      "subjectType": "origin",
+      "subjectIds": [
+        "origin_toxic_knights"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "试炼争资源"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "勘测找科研点"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "长期养主城"
+        },
+        "beginner": {
+          "rating": "C",
+          "comment": "双线管经济"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "毒圣骑士的侦察和保家用不同职责。",
+      "rationale": "独有主城与试炼并存。誓言试炼骑士给勘测速度 +15%，骑士指挥官给境内射速 +20% 及通常射速 +10%，两项职责互斥。",
+      "conditions": [
+        "Toxoids，地居帝国，职责选项开放且可切换"
+      ],
+      "counterExamples": [
+        "政策冷却或职责尚未解锁时先守隘口，不能预支军用加成。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "骑士职责",
+          "ref": "common/policies/00_policies.txt",
+          "note": "knightly_duties 的职责和解锁条件无独立指纹，升级后人工复核。"
+        },
+        {
+          "type": "source",
+          "label": "毒圣骑士",
+          "ref": "common/governments/civics/00_origins.txt",
+          "note": "origin_toxic_knights"
+        }
+      ],
+      "watchedFingerprints": {
+        "origins:origin_toxic_knights": "ad15ee54c0ce5a3dc7cdb80c84eafd6c9ff7984602808e14968028c06db8c894"
+      }
+    },
+    {
+      "id": "knight-risk",
+      "subjectType": "origin",
+      "subjectIds": [
+        "origin_toxic_knights"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L4",
+      "tracks": {
+        "rush": {
+          "rating": "D",
+          "comment": "不宜裸奔"
+        },
+        "mp30": {
+          "rating": "B",
+          "comment": "需约定禁战"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "安全后追进度"
+        },
+        "beginner": {
+          "rating": "D",
+          "comment": "双赤字危险"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "双赤字仍推试炼只适合有缓冲的封闭星区。",
+      "rationale": "分别用能量、合金库存除以各自月亏，取短的一项与发电区及补舰完工日比较。若来不及就先停扩编，调低可选投入。",
+      "conditions": [
+        "仅作风险演练，已守住单入口且库存覆盖施工"
+      ],
+      "counterExamples": [
+        "两面受敌、零库存或负债局势已启动，立即改保供路线。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "毒圣骑士",
+          "ref": "common/governments/civics/00_origins.txt",
+          "note": "origin_toxic_knights"
+        },
+        {
+          "type": "source",
+          "label": "shortages",
+          "ref": "common/situations/02_deficit_situations.txt",
+          "note": "shortages.situation_energy_deficit、shortages.situation_alloys_deficit"
+        }
+      ],
+      "watchedFingerprints": {
+        "origins:origin_toxic_knights": "ad15ee54c0ce5a3dc7cdb80c84eafd6c9ff7984602808e14968028c06db8c894",
+        "gameplay_defines:shortages.situation_energy_deficit": "9200550691bf1859e3277b781df1753eb5bf54bbfd340114d9ecb6009f2d187a",
+        "gameplay_defines:shortages.situation_alloys_deficit": "b99ffe04c68656963d39e168756df1c0b20ea07d44649de328238db476095aad"
+      }
+    },
+    {
+      "id": "tech-choice",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_technocracy"
+      ],
+      "groups": [
+        "organic",
+        "individual_machine"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "看工程需求"
+        },
+        "mp30": {
+          "rating": "S",
+          "comment": "多看一张牌"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "找稀有科技"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "减轻卡池波动"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "技术治国增加选项，巡洋舰仍受年份和前置限制。",
+      "rationale": "可选科技 +1。巡洋舰基础权重 65，未超过 20 年时一项乘数仅 0.1，且先要驱逐舰。",
+      "conditions": [
+        "唯物路线，常规舰船，工程等级已够"
+      ],
+      "counterExamples": [
+        "多一选项不能解除前置缺失，权重也不等于抽中概率。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "技术治国",
+          "ref": "common/governments/civics/00_civics.txt",
+          "note": "civic_technocracy"
+        },
+        {
+          "type": "source",
+          "label": "巡洋舰",
+          "ref": "common/technology/00_eng_tech.txt",
+          "note": "tech_cruisers"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_technocracy": "a93b6c2e98652b8fe14dd608aeb6a68f7e8ca770c14d5aa04036f2130ecb9be2",
+        "technologies:tech_cruisers": "c4cdff46dd8822ff5b408e6c01d6838d9004a84cb0d6bddf59e7c2169061375a"
+      }
+    },
+    {
+      "id": "priest-tenet",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_exalted_priesthood"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "先保消费品"
+        },
+        "mp30": {
+          "rating": "S",
+          "comment": "加快传统"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "兼顾稳定"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "先点首阶"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "崇高圣职配统一主义，分清岗位基础值和国家倍率。",
+      "rationale": "理念替换政客为大司祭，并给行政类岗位凝聚力基础修正 +1。统一主义一阶给全国凝聚力 +10%、稳定度 +3。万众一心另给 +10% 同类倍率。",
+      "conditions": [
+        "Willpower，唯心且已采纳统一主义，岗位适用范围看面板"
+      ],
+      "counterExamples": [
+        "尚未建立意识形态或祭司缺员时，不能把高阶信条提前算入。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "统一主义",
+          "ref": "common/ideologies/tenets/00_tenets.txt",
+          "note": "tenet_unism 的一阶国家修正无独立指纹，升级后人工复核。"
+        },
+        {
+          "type": "source",
+          "label": "崇高圣职",
+          "ref": "common/governments/civics/00_civics.txt",
+          "note": "civic_exalted_priesthood"
+        },
+        {
+          "type": "source",
+          "label": "万众一心",
+          "ref": "common/ascension_perks/00_ascension_perks.txt",
+          "note": "ap_one_vision"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_exalted_priesthood": "d44df31e5354819b030a25b179b55940c9568c4ad5865ed02d7f3fefe45dad86",
+        "ascension_perks:ap_one_vision": "e92da7d5b3a525b6d8708b54a69725422660dea2a53ea28facc8f38339f9f48c"
+      }
+    },
+    {
+      "id": "shroud-shortcut",
+      "subjectType": "origin",
+      "subjectIds": [
+        "origin_shroudwalker_apprentice"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "省抽卡时间"
+        },
+        "mp30": {
+          "rating": "S",
+          "comment": "稳定转灵能"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "更早开局势"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "减少重开"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "虚境导师用必有研究选项降低灵能路线的抽卡风险。",
+      "rationale": "开局有灵能潜势和虚境行者联系，灵能理论列为必有研究选项。虚境版灵能传统采纳后开启局势，研究与局势仍要花时间。",
+      "conditions": [
+        "Overlord 与 Shadows of the Shroud，唯心物种"
+      ],
+      "counterExamples": [
+        "无虚境扩展应另查旧树，已有选项不代表科技已经完成。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "虚境导师",
+          "ref": "common/governments/civics/00_origins.txt",
+          "note": "origin_shroudwalker_apprentice"
+        },
+        {
+          "type": "source",
+          "label": "灵能理论",
+          "ref": "common/technology/00_soc_tech.txt",
+          "note": "tech_psionic_theory"
+        },
+        {
+          "type": "source",
+          "label": "灵能",
+          "ref": "common/traditions/01_psionics_shroud.txt",
+          "note": "tradition_psionics_shroud"
+        }
+      ],
+      "watchedFingerprints": {
+        "origins:origin_shroudwalker_apprentice": "22b844befa806e2cd506dd092e0ac7018ae454abe8f3dcd481bfd7fcca124638",
+        "technologies:tech_psionic_theory": "2c159d7d9a765117862e41d00f4b6abd61d89201d3fdbdb5347062db7e285f1d",
+        "traditions:tradition_psionics_shroud": "2ab452b8d8e81b0d849809361c5ca2a2d3a5dd1aa3bc6fcc148e8d68a9d86665"
+      }
+    },
+    {
+      "id": "mind-draw",
+      "subjectType": "ascension_perk",
+      "subjectIds": [
+        "ap_mind_over_matter"
+      ],
+      "groups": [
+        "organic",
+        "megacorp"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "要先攒槽"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "降低后期卡池风险"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "灵能路线专用"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "留传统位"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "普通有机帝国走心胜于物时，把议程作为灵能补救。",
+      "rationale": "常规路径需先有两个飞升，心胜于物解锁议程，灵能理论的权重规则中有持该天赋时 ×10 的一项。",
+      "conditions": [
+        "未走其他互斥飞升，保留传统位和社会学研究能力"
+      ],
+      "counterExamples": [
+        "零权重限制不因乘十解除，虚境导师不照搬普通入口。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "心胜于物",
+          "ref": "common/ascension_perks/00_ascension_paths.txt",
+          "note": "ap_mind_over_matter"
+        },
+        {
+          "type": "source",
+          "label": "灵能理论",
+          "ref": "common/technology/00_soc_tech.txt",
+          "note": "tech_psionic_theory"
+        }
+      ],
+      "watchedFingerprints": {
+        "ascension_perks:ap_mind_over_matter": "933f13e73ceefb624ef9f95fa38f7aa22ea280cd79bf1417509de93af3c1c8f4",
+        "technologies:tech_psionic_theory": "2c159d7d9a765117862e41d00f4b6abd61d89201d3fdbdb5347062db7e285f1d"
+      }
+    },
+    {
+      "id": "memorial",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_memorialist"
+      ],
+      "groups": [
+        "organic",
+        "individual_machine"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "消费品紧"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "稳定传统"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "适合集中发展"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "按需开岗"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "记念主义给不稳的凝聚力星球安排第二种岗位。",
+      "rationale": "长眠庇护所的死亡书录官把消费品换为凝聚力与稳定度。思潮吸引力有星球条件，别把它算成全境收益。",
+      "conditions": [
+        "Necroids，建成长眠庇护所且有工人转岗"
+      ],
+      "counterExamples": [
+        "消费品持续赤字或当地已稳定，先补工业，别同时扩两类文化岗位。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "记念主义",
+          "ref": "common/governments/civics/00_civics.txt",
+          "note": "civic_memorialist"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_memorialist": "cf607611eea2985f45d87b4dabe395b1759dc5378c3b306f9e1bc558d1eba893"
+      }
+    },
+    {
+      "id": "coop-policy",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_worker_coop"
+      ],
+      "groups": [
+        "megacorp"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "优先保工业"
+        },
+        "mp30": {
+          "rating": "S",
+          "comment": "贸易养基础"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "要补合金"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "追踪消费品"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "工人合作社在本版显示为劳工合作社，同舟共济仍须外补消费品。",
+      "rationale": "政策说明将 75% 贸易用于转换，列出能量、矿物、食物及凝聚力。员工所有制抬高全阶层消费品需求，节俭给交易岗位额外劳动力 +25%。",
+      "conditions": [
+        "MegaCorp，狂热平等且非排外，启用同舟共济"
+      ],
+      "counterExamples": [
+        "转化清单没有消费品和合金，断供时优先手工业。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "同舟共济",
+          "ref": "common/policies/00_policies.txt",
+          "note": "trade_policy_mutual_aid 的转换说明无独立指纹，升级后人工复核。"
+        },
+        {
+          "type": "source",
+          "label": "劳工合作社",
+          "ref": "common/governments/civics/03_corporate_civics.txt",
+          "note": "civic_worker_coop"
+        },
+        {
+          "type": "source",
+          "label": "节俭",
+          "ref": "common/traits/04_species_traits.txt",
+          "note": "trait_thrifty"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_worker_coop": "eb9036cbfff33fc6101fea60690a81db8a122f50fd12e81831d025970846c484",
+        "species_traits:trait_thrifty": "b677a65690cb280b2edb4d33665d5ec9264dc52443f8024993607d7d65ba02c3"
+      }
+    },
+    {
+      "id": "coop-community",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_worker_coop"
+      ],
+      "groups": [
+        "megacorp"
+      ],
+      "evidenceTier": "L3",
+      "tracks": {
+        "rush": {
+          "rating": "D",
+          "comment": "外购风险"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "和平滚贸易"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "外交有条件"
+        },
+        "beginner": {
+          "rating": "C",
+          "comment": "须看市场"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "和平合作社可用贸易养基础资源，留出本土军工。",
+      "rationale": "社区实战建议集中商贸、消费品自给并用盈余换合金。商业采纳降低商贩维护，适合先试一座贸易中心再决定是否扩建。",
+      "conditions": [
+        "单人和平案例，贸易伙伴可接触，按本版面板核算转化"
+      ],
+      "counterExamples": [
+        "原帖早于 4.6，换算数字不沿用。禁交易或封锁时外购军工会失效。"
+      ],
+      "sources": [
+        {
+          "type": "community",
+          "label": "Reddit r/Stellaris · u/Weary_Wry",
+          "ref": "https://www.reddit.com/r/Stellaris/comments/1x9sr7t/worker_cooperative_just_like_in_real_life_social/",
+          "note": "2026-10-19 高赞和平局经验，采用分工思路，旧版转换比例不采信。"
+        },
+        {
+          "type": "source",
+          "label": "劳工合作社",
+          "ref": "common/governments/civics/03_corporate_civics.txt",
+          "note": "civic_worker_coop"
+        },
+        {
+          "type": "source",
+          "label": "商业",
+          "ref": "common/traditions/00_mercantile.txt",
+          "note": "tradition_mercantile"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_worker_coop": "eb9036cbfff33fc6101fea60690a81db8a122f50fd12e81831d025970846c484",
+        "traditions:tradition_mercantile": "09a9103b7c1032b67f712a9a5ffc053a5c88e2d10e0623a1b1aea915167a5563"
+      }
+    },
+    {
+      "id": "trade-branches",
+      "subjectType": "ascension_perk",
+      "subjectIds": [
+        "ap_universal_transactions"
+      ],
+      "groups": [
+        "megacorp"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "看接触数"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "省分公司成本"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "规模要回本"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "先看条约"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "寰宇贸易优先投给能连续签约的巨企。",
+      "rationale": "商业协议免影响力维护、分公司成本 −15%，自由商人给分公司价值 +10%。单处分公司基础规模仍为 5。",
+      "conditions": [
+        "非犯罪巨企，可接触愿意签约的伙伴"
+      ],
+      "counterExamples": [
+        "邻居全是排外敌国、蜂群或竞争巨企时推迟此槽。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "寰宇贸易",
+          "ref": "common/ascension_perks/00_ascension_perks.txt",
+          "note": "ap_universal_transactions"
+        },
+        {
+          "type": "source",
+          "label": "自由商人",
+          "ref": "common/governments/civics/03_corporate_civics.txt",
+          "note": "civic_free_traders"
+        },
+        {
+          "type": "source",
+          "label": "empire_size",
+          "ref": "common/defines/00_defines.txt",
+          "note": "empire_size.EMPIRE_SIZE_FROM_BRANCH_OFFICES"
+        }
+      ],
+      "watchedFingerprints": {
+        "ascension_perks:ap_universal_transactions": "41fca34a001727fed84639c3b23cb91e5e94f23ce6c3f019e335966a35ad3469",
+        "civics:civic_free_traders": "1f9734743ce4bc06442df79c0233c178bd09e816d49ba83e887cf953456d9030",
+        "gameplay_defines:empire_size.EMPIRE_SIZE_FROM_BRANCH_OFFICES": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d"
+      }
+    },
+    {
+      "id": "merchant-opener",
+      "subjectType": "tradition",
+      "subjectIds": [
+        "tradition_mercantile"
+      ],
+      "groups": [
+        "megacorp",
+        "organic",
+        "individual_machine"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "先有交易岗位"
+        },
+        "mp30": {
+          "rating": "S",
+          "comment": "先减维护"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "规模化贸易"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "核对维护"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "商业开树先改善商贩维护，别提前计满树收益。",
+      "rationale": "采纳条目为商贩维护 −20%。自由商人的岗位贸易基础加值 +2 是另一项，已有商贩越多越早受益。",
+      "conditions": [
+        "实际雇有商贩，巨企可叠自由商人"
+      ],
+      "counterExamples": [
+        "纯采矿或没有岗位时，开树不能直接补矿。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "商业",
+          "ref": "common/traditions/00_mercantile.txt",
+          "note": "tradition_mercantile"
+        },
+        {
+          "type": "source",
+          "label": "自由商人",
+          "ref": "common/governments/civics/03_corporate_civics.txt",
+          "note": "civic_free_traders"
+        }
+      ],
+      "watchedFingerprints": {
+        "traditions:tradition_mercantile": "09a9103b7c1032b67f712a9a5ffc053a5c88e2d10e0623a1b1aea915167a5563",
+        "civics:civic_free_traders": "1f9734743ce4bc06442df79c0233c178bd09e816d49ba83e887cf953456d9030"
+      }
+    },
+    {
+      "id": "individual-assembly",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_individual_machine_replication"
+      ],
+      "groups": [
+        "individual_machine"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "回本需时间"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "持续供岗"
+        },
+        "crisis25x": {
+          "rating": "S",
+          "comment": "复利组装"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "检查空岗"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "个体智械用快速复制者配量产，先备下一批工作。",
+      "rationale": "两项分别给 20% 与 15% 行星组装速度，按同类相加共 35 个百分点，有基础组装才生效。",
+      "conditions": [
+        "个体机械物种，非巨企，正在组装人口"
+      ],
+      "counterExamples": [
+        "空住房耗尽或组装岗位无人就职时，先解决瓶颈。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "快速复制者",
+          "ref": "common/governments/civics/00_civics.txt",
+          "note": "civic_individual_machine_replication"
+        },
+        {
+          "type": "source",
+          "label": "量产",
+          "ref": "common/traits/05_species_traits_robotic.txt",
+          "note": "trait_robot_mass_produced"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_individual_machine_replication": "cb5e3ace233a5c8a720f0a41aac6342a6d5b7b5b37c3c98eeb9947f5d81c1dd9",
+        "species_traits:trait_robot_mass_produced": "3610285d925824b960ced7ed4a5993bbdf41d1eeb70e880a3c5b313b55b6bc75"
+      }
+    },
+    {
+      "id": "machine-budget",
+      "subjectType": "trait",
+      "subjectIds": [
+        "trait_robot_logic_engines",
+        "trait_robot_high_bandwidth"
+      ],
+      "groups": [
+        "individual_machine",
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "先备组装"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "换研究岗"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "后期改模板"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "点数易核对"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "智械用高带宽换逻辑引擎，剩下一点投量产。",
+      "rationale": "高带宽返 2 点，代价是物种规模 +10%。逻辑引擎耗 2 点给研究岗位额外劳动力 +10%，量产耗 1 点。",
+      "conditions": [
+        "初始机械物种 1 点，尚有三个特质位"
+      ],
+      "counterExamples": [
+        "后期多球人口推高规模时，改造优先洗掉高带宽。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "逻辑引擎",
+          "ref": "common/traits/05_species_traits_robotic.txt",
+          "note": "trait_robot_logic_engines、trait_robot_high_bandwidth、trait_robot_mass_produced"
+        }
+      ],
+      "watchedFingerprints": {
+        "species_traits:trait_robot_logic_engines": "bd49815952bf0fbdeacc3c8e2d67e0c009f984d4b052498c65bab3c9aef8c330",
+        "species_traits:trait_robot_high_bandwidth": "4e83bb3d0f00cfe164c8d5d3dbffff7c0ba90e93a14d2e2ed0e8c8f6e9223070",
+        "species_traits:trait_robot_mass_produced": "3610285d925824b960ced7ed4a5993bbdf41d1eeb70e880a3c5b313b55b6bc75"
+      }
+    },
+    {
+      "id": "synthetic-window",
+      "subjectType": "ascension_perk",
+      "subjectIds": [
+        "ap_synthetic_age"
+      ],
+      "groups": [
+        "individual_machine",
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "须先攒槽"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "预留第四树"
+        },
+        "crisis25x": {
+          "rating": "S",
+          "comment": "利于分工改造"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "按门槛排程"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "机械模板系统与合成时代分开排程。",
+      "rationale": "机械帝国和个体智械都能研究机械版模板科技。合成时代要求已持两个天赋和空传统位，不能靠刚采纳的第三棵树获得第三槽。",
+      "conditions": [
+        "The Machine Age，完成前三树或另有额外飞升槽"
+      ],
+      "counterExamples": [
+        "已锁互斥路线或仅两棵树完成时，先核实槽位，不要空等。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "合成时代",
+          "ref": "common/ascension_perks/00_ascension_paths.txt",
+          "note": "ap_synthetic_age"
+        },
+        {
+          "type": "source",
+          "label": "机械模板系统",
+          "ref": "common/technology/00_synthetic_dawn_tech.txt",
+          "note": "tech_robomodding_m"
+        },
+        {
+          "type": "source",
+          "label": "模组",
+          "ref": "common/traditions/01_modularity.txt",
+          "note": "tradition_modularity"
+        }
+      ],
+      "watchedFingerprints": {
+        "ascension_perks:ap_synthetic_age": "b27ecaeca3dbf9fd9f44f9c7675b152795c1fc0b7ec44c9e37618457d4b763aa",
+        "technologies:tech_robomodding_m": "a53beb6a2c71b33e4e52ae2c5360dbd9f2a5329a289f123cbe81f060b9728931",
+        "traditions:tradition_modularity": "5303b2290b47be20d8ae878a4ceed363476b75cac2669ab527c41d132d71d288"
+      }
+    },
+    {
+      "id": "modular-metal",
+      "subjectType": "tradition",
+      "subjectIds": [
+        "tradition_modularity"
+      ],
+      "groups": [
+        "individual_machine",
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "成型偏晚"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "先配铸造"
+        },
+        "crisis25x": {
+          "rating": "S",
+          "comment": "大后期改造"
+        },
+        "beginner": {
+          "rating": "C",
+          "comment": "要管活体金属"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "模组路线先看活体金属收支，再点液态金属关节。",
+      "rationale": "采纳给冶金岗位活体金属基础产出 +0.1，关节节点给组装岗位维护 +0.15。按相同有效岗位单位，未计修正时 3 对 2 恰好相抵。",
+      "conditions": [
+        "对应岗位实际吃到修正，已开启模组传统"
+      ],
+      "counterExamples": [
+        "组装过快、铸造空岗或岗位类别被替换时以星球账本为准。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "模组",
+          "ref": "common/traditions/01_modularity.txt",
+          "note": "tradition_modularity"
+        },
+        {
+          "type": "source",
+          "label": "合成时代",
+          "ref": "common/ascension_perks/00_ascension_paths.txt",
+          "note": "ap_synthetic_age"
+        }
+      ],
+      "watchedFingerprints": {
+        "traditions:tradition_modularity": "5303b2290b47be20d8ae878a4ceed363476b75cac2669ab527c41d132d71d288",
+        "ascension_perks:ap_synthetic_age": "b27ecaeca3dbf9fd9f44f9c7675b152795c1fc0b7ec44c9e37618457d4b763aa"
+      }
+    },
+    {
+      "id": "arc-second",
+      "subjectType": "origin",
+      "subjectIds": [
+        "origin_arc_welders"
+      ],
+      "groups": [
+        "machine_intelligence",
+        "individual_machine"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "勿挤舰费"
+        },
+        "mp30": {
+          "rating": "S",
+          "comment": "规划二炉"
+        },
+        "crisis25x": {
+          "rating": "S",
+          "comment": "直通巨构选项"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "先查星系"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "电弧焊机的第二座熔炉有研究选项价值。",
+      "rationale": "起源赠赤道环带、建造上限与熔炉上限各 +1，说明列出建第二座时获得巨型结构工程研究选项。先比较候选星系可利用天体。",
+      "conditions": [
+        "The Machine Age，能支付建设与新增能耗"
+      ],
+      "counterExamples": [
+        "研究选项并非瞬间完成研究，遇战先把资源留给舰队。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "电弧焊机",
+          "ref": "common/governments/civics/00_origins.txt",
+          "note": "origin_arc_welders"
+        },
+        {
+          "type": "source",
+          "label": "电弧熔炉",
+          "ref": "common/technology/00_machine_age_tech.txt",
+          "note": "tech_orbital_arc_furnace"
+        },
+        {
+          "type": "source",
+          "label": "巨型结构工程",
+          "ref": "common/technology/00_megastructures.txt",
+          "note": "tech_mega_engineering"
+        }
+      ],
+      "watchedFingerprints": {
+        "origins:origin_arc_welders": "797f436dd5607ae9a8cb6e7fb83b6b594a8452e6a28d81e164454fa2d8f41cf8",
+        "technologies:tech_orbital_arc_furnace": "35d471e19fc6db4359320d86fd048b032483ce0201a4a9d488949817e5db72f8",
+        "technologies:tech_mega_engineering": "6da986d0c65fd5819faac9851a9cecab211fae6ca7f356138fab051f974dfb54"
+      }
+    },
+    {
+      "id": "arc-overdraw",
+      "subjectType": "origin",
+      "subjectIds": [
+        "origin_arc_welders"
+      ],
+      "groups": [
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L4",
+      "tracks": {
+        "rush": {
+          "rating": "D",
+          "comment": "裸升风险"
+        },
+        "mp30": {
+          "rating": "B",
+          "comment": "看电网余量"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "稳后再升"
+        },
+        "beginner": {
+          "rating": "D",
+          "comment": "易断电"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "双线抢升熔炉与组装需要单列离港电费。",
+      "rationale": "把升级提示的维护增量和舰队离港后的增量都从月净能量扣除。转负时以库存月数对比下一批技工到岗时间，差额为负就延后升级。",
+      "conditions": [
+        "安全单入口且新增技工在建，属压力测试建议"
+      ],
+      "counterExamples": [
+        "能源短缺首阶段就可能拖累智械研究与组装，不能用未来矿产抵当月电费。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "电弧焊机",
+          "ref": "common/governments/civics/00_origins.txt",
+          "note": "origin_arc_welders"
+        },
+        {
+          "type": "source",
+          "label": "shortages",
+          "ref": "common/situations/02_deficit_situations.txt",
+          "note": "shortages.situation_energy_deficit"
+        },
+        {
+          "type": "source",
+          "label": "快速复制者",
+          "ref": "common/governments/civics/02_gestalt_civics.txt",
+          "note": "civic_machine_replication"
+        }
+      ],
+      "watchedFingerprints": {
+        "origins:origin_arc_welders": "797f436dd5607ae9a8cb6e7fb83b6b594a8452e6a28d81e164454fa2d8f41cf8",
+        "gameplay_defines:shortages.situation_energy_deficit": "9200550691bf1859e3277b781df1753eb5bf54bbfd340114d9ecb6009f2d187a",
+        "civics:civic_machine_replication": "7835b4810087e9069ad0a082ad30101e2e5ab6958c456b37b8d6cf6a4a9d3542"
+      }
+    },
+    {
+      "id": "maintenance",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_machine_maintenance_protocols"
+      ],
+      "groups": [
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "A",
+          "comment": "基础生产"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "兼顾传统"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "别堆空闲岗"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "缓解早期凝聚"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "维护协议让必要维护岗兼产凝聚力。",
+      "rationale": "协议给维护子个体凝聚力基础 +1，低级子个体产出 +5%。快速复制者另给组装速度 +20%，能更快补齐空岗。",
+      "conditions": [
+        "格式塔智械，先满足舒适度再核算富余人手"
+      ],
+      "counterExamples": [
+        "过度指派维护会挤占发电和研究，不按所有人口乘一。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "维护协议",
+          "ref": "common/governments/civics/02_gestalt_civics.txt",
+          "note": "civic_machine_maintenance_protocols、civic_machine_replication"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_machine_maintenance_protocols": "8fd473fb10ec779f681092f0b7f45778488a1af3859ae32c06620d45ee3eed39",
+        "civics:civic_machine_replication": "7835b4810087e9069ad0a082ad30101e2e5ab6958c456b37b8d6cf6a4a9d3542"
+      }
+    },
+    {
+      "id": "ota-scale",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_machine_ota_updates"
+      ],
+      "groups": [
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "人口少"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "改革后换入"
+        },
+        "crisis25x": {
+          "rating": "S",
+          "comment": "多球降负担"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "查规模分项"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "机械帝国人口膨胀后再考虑空中下载升级。",
+      "rationale": "人口规模修正 −10%，法令经费 +25。按 20000 人口、无其他修正，规模中人口项从 100 降至 90。",
+      "conditions": [
+        "规模主要来自人口，改革窗口已开放"
+      ],
+      "counterExamples": [
+        "殖民地和星系项不随这项理念减少。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "空中下载升级",
+          "ref": "common/governments/civics/02_gestalt_civics.txt",
+          "note": "civic_machine_ota_updates"
+        },
+        {
+          "type": "source",
+          "label": "empire_size",
+          "ref": "common/defines/00_defines.txt",
+          "note": "empire_size.EMPIRE_SIZE_FROM_POPS"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_machine_ota_updates": "0c45ce89985cfbb265fd1a9d26f7ecb7bf147f6d1d0fde1a5e35ae25fa120aae",
+        "gameplay_defines:empire_size.EMPIRE_SIZE_FROM_POPS": "07e17407c7918077774d46219a18f93114e778efe79c5e70ffffcc9784c2e75e"
+      }
+    },
+    {
+      "id": "servitor-care",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_machine_servitor"
+      ],
+      "groups": [
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "保障有机供给"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "稳定养护"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "后方集中"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "多一套需求"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "失控机仆要先给活体陈设备好庇护所。",
+      "rationale": "开局另有 2000 强制调养的有机人口并能建有机庇护所。分配新领地前单查有机人口居住和生活维护。",
+      "conditions": [
+        "Synthetic Dawn，启用失控机仆"
+      ],
+      "counterExamples": [
+        "不能将这些人口都算作可立即上岗的发电无人机。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "失控机仆",
+          "ref": "common/governments/civics/02_gestalt_civics.txt",
+          "note": "civic_machine_servitor"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_machine_servitor": "a1a722746286dcd91c8d7945f2cef847f1a22b10ee0e03b8b71b45da321107e4"
+      }
+    },
+    {
+      "id": "assimilation",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_machine_assimilator"
+      ],
+      "groups": [
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "S",
+          "comment": "近邻转人口"
+        },
+        "mp30": {
+          "rating": "B",
+          "comment": "先看房规"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "持续吸纳"
+        },
+        "beginner": {
+          "rating": "C",
+          "comment": "管理复杂"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "同化斗士要把占领、同化和就业拆成三步。",
+      "rationale": "初始有 1000 义体人口。同化有机人口产少量凝聚力和社会研究，另有专属义体传统，不可同化者会被净化。",
+      "conditions": [
+        "可同化目标靠近，联机允许同化"
+      ],
+      "counterExamples": [
+        "目标不兼容或无邻居时，不能把全部敌方人口算作未来产能。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "同化斗士",
+          "ref": "common/governments/civics/02_gestalt_civics.txt",
+          "note": "civic_machine_assimilator"
+        },
+        {
+          "type": "source",
+          "label": "义体（同化斗士）",
+          "ref": "common/traditions/01_cybernetics_assimilator.txt",
+          "note": "tradition_cybernetics_assimilator"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_machine_assimilator": "cb60b4562bf59af0e3157c1825b4d7530af5cafeb5294afe98627f057ad665b4",
+        "traditions:tradition_cybernetics_assimilator": "3267baee1b01d02be0234c0acc1a733031234e0ca20ff0054710c342416dcc9e"
+      }
+    },
+    {
+      "id": "swarm-war",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_hive_devouring_swarm"
+      ],
+      "groups": [
+        "hive_mind"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "S",
+          "comment": "省造舰费"
+        },
+        "mp30": {
+          "rating": "C",
+          "comment": "禁战压收益"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "舰容扩张"
+        },
+        "beginner": {
+          "rating": "D",
+          "comment": "外交受限"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "噬杀蜂群把造舰优势换成战果前，先保证独立供粮。",
+      "rationale": "船坞造价修正 −25%、舰容 +33%、船体 +25%。有机再加工把工业投入改为食物，又无法进入泛星系贸易市场。",
+      "conditions": [
+        "蜂群，近邻可进攻，允许总体战"
+      ],
+      "counterExamples": [
+        "长时间停战、邻国联合或农岗不足时，先转防守和内产。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "噬杀蜂群",
+          "ref": "common/governments/civics/02_gestalt_civics.txt",
+          "note": "civic_hive_devouring_swarm、civic_hive_catalytic_processing"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_hive_devouring_swarm": "eab702d4df2819e190c87ef2218424341a6e12b13a6103753f12be850000cab9",
+        "civics:civic_hive_catalytic_processing": "645e8c3b9c9b6a2b7feeb710aadbfc3ca7040ae8f314cf0b4967335729e46d89"
+      }
+    },
+    {
+      "id": "offspring",
+      "subjectType": "origin",
+      "subjectIds": [
+        "origin_progenitor_hive"
+      ],
+      "groups": [
+        "hive_mind"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "A",
+          "comment": "保持伴随"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "按编队核对"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "减少分兵"
+        },
+        "beginner": {
+          "rating": "C",
+          "comment": "容易漏带"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "始祖蜂巢分兵先查子嗣支援覆盖。",
+      "rationale": "起源有军舰速度、闪避、射速与命中各 −50% 的基础修正，并能建子嗣舰船和瞭望台。拆队后重看当地实际修正。",
+      "conditions": [
+        "Overlord，利用子嗣舰或本地支援"
+      ],
+      "counterExamples": [
+        "支援舰阵亡后不可照搬合队面板，噬杀也不能靠释放星域获附属。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "始祖蜂巢",
+          "ref": "common/governments/civics/00_origins.txt",
+          "note": "origin_progenitor_hive"
+        },
+        {
+          "type": "source",
+          "label": "噬杀蜂群",
+          "ref": "common/governments/civics/02_gestalt_civics.txt",
+          "note": "civic_hive_devouring_swarm"
+        }
+      ],
+      "watchedFingerprints": {
+        "origins:origin_progenitor_hive": "adbe0fe23398520b2ec9f90b405dc19bf852b8a1d2e5e405ad6897b449597703",
+        "civics:civic_hive_devouring_swarm": "eab702d4df2819e190c87ef2218424341a6e12b13a6103753f12be850000cab9"
+      }
+    },
+    {
+      "id": "hive-scale",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_hive_subsumed_will"
+      ],
+      "groups": [
+        "hive_mind"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "先保造舰"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "迁岗重建"
+        },
+        "crisis25x": {
+          "rating": "S",
+          "comment": "控人口规模"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "整合新球"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "意志整合适合把新占领地的人手迁往成熟蜂巢。",
+      "rationale": "人口规模 −10%，强制迁移费用 −50% 并免工蜂迁移凝聚力，方便把劳动力送去现成农岗。",
+      "conditions": [
+        "蜂群已有人口规模压力，目标星有空岗"
+      ],
+      "counterExamples": [
+        "每个空殖民地的基础 20 规模仍在，无法靠迁空消掉。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "意志整合",
+          "ref": "common/governments/civics/02_gestalt_civics.txt",
+          "note": "civic_hive_subsumed_will"
+        },
+        {
+          "type": "source",
+          "label": "empire_size",
+          "ref": "common/defines/00_defines.txt",
+          "note": "empire_size.EMPIRE_SIZE_FROM_COLONIES"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_hive_subsumed_will": "7c995ad46b18fb93e1f5a57cf1077260bed405141f9fa0f747991a855e2df4d2",
+        "gameplay_defines:empire_size.EMPIRE_SIZE_FROM_COLONIES": "f5ca38f748a1d6eaf726b8a42fb575c3c71f1864a8143301782de13da2d9202b"
+      }
+    },
+    {
+      "id": "bio-salvo",
+      "subjectType": "weapon_meta",
+      "subjectIds": [
+        "TORPEDO_BIO_SWARMER_MISSILE_2",
+        "harbinger_stage_1"
+      ],
+      "groups": [
+        "hive_mind"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "靠前级舰过渡"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "孵后成群"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "远程消耗"
+        },
+        "beginner": {
+          "rating": "C",
+          "comment": "先看槽位"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "孵后的生物旋风导弹占鱼雷槽，不能套用毁灭者鱼雷的体型收益。",
+      "rationale": "该组件限定孵后，射程 120，护盾穿透 0.5，体型伤害系数为 0。孵后与旋风导弹科技要分别研发。",
+      "conditions": [
+        "BioGenesis，生物舰体且有对应槽位"
+      ],
+      "counterExamples": [
+        "高盾或严密点防时更换火力组合，不能套普通旋风的全盾穿透。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "生物旋风导弹",
+          "ref": "common/component_templates/00_biogenesis_weapons.txt",
+          "note": "TORPEDO_BIO_SWARMER_MISSILE_2"
+        },
+        {
+          "type": "source",
+          "label": "孵后",
+          "ref": "common/ship_sizes/00_biogenesis.txt",
+          "note": "harbinger_stage_1"
+        },
+        {
+          "type": "source",
+          "label": "孵后",
+          "ref": "common/technology/00_biogenesis_tech.txt",
+          "note": "tech_harbingers"
+        },
+        {
+          "type": "source",
+          "label": "旋风导弹",
+          "ref": "common/technology/00_eng_weapon_tech.txt",
+          "note": "tech_swarmer_missiles_2"
+        }
+      ],
+      "watchedFingerprints": {
+        "ships:TORPEDO_BIO_SWARMER_MISSILE_2": "2563d988cac04708ca39daad23ada77e4954c5a8953fcc651088408728bedd08",
+        "ships:harbinger_stage_1": "1482a41bd1ed727e041e46d761a45276f0857ce30348a083e5a131f1b3f72362",
+        "technologies:tech_harbingers": "f76bdf34c29b985cf24e97ec90819febe53da5abc819f7159e71dfeb3d863063",
+        "technologies:tech_swarmer_missiles_2": "16b235340f5d8b6dfc72fc2061734ae036ebc79cedfe1d183d1ad84b12444810"
+      }
+    },
+    {
+      "id": "primal-snare",
+      "subjectType": "origin",
+      "subjectIds": [
+        "origin_primal_calling"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "先找兽群"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "捕获加速"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "战前积累"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "有随机性"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "野性呼唤按首次接触、捕获、克隆逐步解锁研究线索。",
+      "rationale": "捕获机会加值 0.15，重力陷阱冷却 −25%，生态陈设容量 +25%。克隆后获得可控变异洞见，该科技给 3 个变异槽。",
+      "conditions": [
+        "Grand Archive，能接触可捕获兽群"
+      ],
+      "counterExamples": [
+        "洞见不是直接完工，无样本先拓视野，不把稀有兽计入战力。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "野性呼唤",
+          "ref": "common/governments/civics/00_origins.txt",
+          "note": "origin_primal_calling"
+        },
+        {
+          "type": "source",
+          "label": "可控变异",
+          "ref": "common/technology/00_grand_archive_tech.txt",
+          "note": "tech_controlled_mutations"
+        }
+      ],
+      "watchedFingerprints": {
+        "origins:origin_primal_calling": "ac7c96ad41ca0a61c6a5a10ec5e2006f38698dc6e54069e741e1d9733eb40dad",
+        "technologies:tech_controlled_mutations": "d58805ff9257e77ba7194207124d3051cdfe8011af5f88e3e9fcaac4e87210ce"
+      }
+    },
+    {
+      "id": "beast-cost",
+      "subjectType": "civic",
+      "subjectIds": [
+        "civic_beastmasters"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "先保种群"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "兽坞扩产"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "看克制"
+        },
+        "beginner": {
+          "rating": "C",
+          "comment": "换舰成本高"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "万兽之王首日先检查变形虫与兽坞。",
+      "rationale": "初始军舰由变形虫取代，兽舰造价 −15%、维护 −10%，人工舰造价和维护各有 +200% 修正。驯化采纳再提供兽舰建造折扣。",
+      "conditions": [
+        "Grand Archive，兽坞可用"
+      ],
+      "counterExamples": [
+        "没捉到目标种时先用起始变形虫，不宜直接排满人工舰。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "万兽之王",
+          "ref": "common/governments/civics/00_civics.txt",
+          "note": "civic_beastmasters"
+        },
+        {
+          "type": "source",
+          "label": "驯化",
+          "ref": "common/traditions/00_domestication.txt",
+          "note": "tradition_domestication"
+        }
+      ],
+      "watchedFingerprints": {
+        "civics:civic_beastmasters": "fe5e331cc7f7c8ae3e34b885971d46d7d6c9b0bae216aacd53fa6a4f0dba963b",
+        "traditions:tradition_domestication": "5563ec5093930284c4356fdb85fd2c64d8ba20729a04a4f1bcb29d8e5a4e9d78"
+      }
+    },
+    {
+      "id": "archives",
+      "subjectType": "tradition",
+      "subjectIds": [
+        "tradition_archivism"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "先保口粮"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "分工开树"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "长期展品"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "先看库存"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "驯化先保兽群扩张，博物留到有展品时开。",
+      "rationale": "驯化采纳给农夫产出 +20%、兽舰建造费用 −10%。博物采纳给展品解锁费用 −50%、异常现象生成机会 +5%。",
+      "conditions": [
+        "Grand Archive，农业和探勘都有岗位"
+      ],
+      "counterExamples": [
+        "无展品且边境告急时，博物不会直接清掉舰队维护。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "博物",
+          "ref": "common/traditions/00_archivism.txt",
+          "note": "tradition_archivism"
+        },
+        {
+          "type": "source",
+          "label": "驯化",
+          "ref": "common/traditions/00_domestication.txt",
+          "note": "tradition_domestication"
+        }
+      ],
+      "watchedFingerprints": {
+        "traditions:tradition_archivism": "08c8945643c000b7c6d72d12346c153aaa2b670a3b9c7d7f2397584c6aeb4e6c",
+        "traditions:tradition_domestication": "5563ec5093930284c4356fdb85fd2c64d8ba20729a04a4f1bcb29d8e5a4e9d78"
+      }
+    },
+    {
+      "id": "worm-ambush",
+      "subjectType": "weapon_meta",
+      "subjectIds": [
+        "voidworms_titan",
+        "DEVASTATOR_BIO_TORPEDOES_EXTRA_LARGE"
+      ],
+      "groups": [
+        "organic"
+      ],
+      "evidenceTier": "L4",
+      "tracks": {
+        "rush": {
+          "rating": "D",
+          "comment": "过晚"
+        },
+        "mp30": {
+          "rating": "C",
+          "comment": "条件多"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "伏击重舰"
+        },
+        "beginner": {
+          "rating": "D",
+          "comment": "难控接敌"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "虚空三头虫近门伏击只作有样本时的可选终局。",
+      "rationale": "毁灭者生物鱼雷射程 30、追踪 0、体型系数 0.2。先确认超大型变异槽与培育条件，在敌舰跳入处试一队，记录实际损耗。",
+      "conditions": [
+        "成体可用，已获样本，代谢气体及鱼雷科技到位"
+      ],
+      "counterExamples": [
+        "目标是小型高闪舰或必须横穿星系时，改用远程变异并避免强冲。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "虚空三头虫",
+          "ref": "common/ship_sizes/26_grand_archive.txt",
+          "note": "voidworms_titan"
+        },
+        {
+          "type": "source",
+          "label": "毁灭者生物鱼雷",
+          "ref": "common/component_templates/01_mutation_weapon_components.txt",
+          "note": "DEVASTATOR_BIO_TORPEDOES_EXTRA_LARGE"
+        },
+        {
+          "type": "source",
+          "label": "代谢气体",
+          "ref": "common/technology/00_grand_archive_tech.txt",
+          "note": "tech_metabolic_gases"
+        },
+        {
+          "type": "source",
+          "label": "毁灭者鱼雷",
+          "ref": "common/technology/00_eng_weapon_tech.txt",
+          "note": "tech_torpedoes_3"
+        }
+      ],
+      "watchedFingerprints": {
+        "ships:voidworms_titan": "d99a7ac61321841de2e4e42322950f7cd8478d83bf6dddf72a982725dd3a66a7",
+        "ships:DEVASTATOR_BIO_TORPEDOES_EXTRA_LARGE": "1b1dfd4f0949dc9c729f0a349c49d6a09a85e2d587c79c89ceb64ba8832427f1",
+        "technologies:tech_metabolic_gases": "d99abb4c1ec82536eb0ec98ef3739dedfeb42237af1a0a63cca79056d01f3843",
+        "technologies:tech_torpedoes_3": "b83631eda87bf061f0b8bd98a1d060eaadf6d46eeeb6d204f8a69a28434ba99c"
+      }
+    },
+    {
+      "id": "bypass",
+      "subjectType": "weapon_meta",
+      "subjectIds": [
+        "ARC_EMITTER_2",
+        "MEDIUM_DISRUPTOR_3"
+      ],
+      "groups": [
+        "organic",
+        "megacorp",
+        "individual_machine",
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "中槽要贴脸"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "先查敌装"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "针对薄船体"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "看穿透面板"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "双穿武器不都能完全穿透，遇硬化先复核战报。",
+      "rationale": "聚能电弧两项穿透均为 1，中型相位裂解炮均为 0.7，射程分别为 150 与 40。二级盾、甲硬化器各给对应硬化 +0.25。",
+      "conditions": [
+        "已掌握对手硬化与舰体构成，能维持合适射程"
+      ],
+      "counterExamples": [
+        "高硬化或厚船体令跳层优势缩水，不能把面板伤害全记为船体伤害。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "聚能电弧发射器",
+          "ref": "common/component_templates/00_weapons_extra_large.txt",
+          "note": "ARC_EMITTER_2"
+        },
+        {
+          "type": "source",
+          "label": "中型相位裂解炮",
+          "ref": "common/component_templates/00_weapons_energy.txt",
+          "note": "MEDIUM_DISRUPTOR_3"
+        },
+        {
+          "type": "source",
+          "label": "先进护盾硬化器",
+          "ref": "common/component_templates/00_utilities_aux.txt",
+          "note": "SHIELD_HARDENER_2、ARMOR_HARDENER_2"
+        }
+      ],
+      "watchedFingerprints": {
+        "ships:ARC_EMITTER_2": "c9339273b4699c76caa1cac3b4085304a49277e0d78c59b9b5caca838cee001d",
+        "ships:MEDIUM_DISRUPTOR_3": "a8e41973872235f6829e5eeb9df8c1d0d7308dd0f9bc0e4fb2a12ac2c58d4a44",
+        "component_sets:SHIELD_HARDENER_2": "8f461afe0df9eaffc867cbcfe77c2a70a4242c3943c23e5774f0a147e20e5973",
+        "component_sets:ARMOR_HARDENER_2": "1237e9045ae617261d54268fc1d1c95176b1b46a1d50f12bef73249541e694f0"
+      }
+    },
+    {
+      "id": "counter-fit",
+      "subjectType": "weapon_meta",
+      "subjectIds": [
+        "ARC_EMITTER_2",
+        "KINETIC_ARTILLERY_2"
+      ],
+      "groups": [
+        "organic",
+        "megacorp",
+        "individual_machine",
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L3",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "尚无大炮"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "侦察再改装"
+        },
+        "crisis25x": {
+          "rating": "S",
+          "comment": "按敌防御换装"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "备两种设计"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "遭遇硬化时先试动能剥盾配主炮，对比同等舰容战损。",
+      "rationale": "讨论中的高赞回复建议按情报改装，硬化会削弱穿透方案。保留一支旧编队作为对照，记录击沉数和补舰费用。",
+      "conditions": [
+        "社区配船建议，4.6.2 已核对组件，未做同版本对战统计"
+      ],
+      "counterExamples": [
+        "无盾目标浪费动能，旧帖对护卫和护航选择也有争议。"
+      ],
+      "sources": [
+        {
+          "type": "community",
+          "label": "Reddit r/Stellaris · u/that_one_duderino",
+          "ref": "https://www.reddit.com/r/Stellaris/comments/1wmszz0/whats_the_current_fleetship_design_meta/",
+          "note": "2026-09-21 旧版讨论高赞回复，只引用按硬化调整配船的原则。"
+        },
+        {
+          "type": "source",
+          "label": "聚能电弧发射器",
+          "ref": "common/component_templates/00_weapons_extra_large.txt",
+          "note": "ARC_EMITTER_2"
+        },
+        {
+          "type": "source",
+          "label": "先进动能火炮",
+          "ref": "common/component_templates/00_weapons_projectile.txt",
+          "note": "KINETIC_ARTILLERY_2"
+        },
+        {
+          "type": "source",
+          "label": "先进护盾硬化器",
+          "ref": "common/component_templates/00_utilities_aux.txt",
+          "note": "SHIELD_HARDENER_2、ARMOR_HARDENER_2"
+        }
+      ],
+      "watchedFingerprints": {
+        "ships:ARC_EMITTER_2": "c9339273b4699c76caa1cac3b4085304a49277e0d78c59b9b5caca838cee001d",
+        "ships:KINETIC_ARTILLERY_2": "6f22038147855971471711851eeccae0c9f63fb1e93f44d9a57bf4fc3988c30a",
+        "component_sets:SHIELD_HARDENER_2": "8f461afe0df9eaffc867cbcfe77c2a70a4242c3943c23e5774f0a147e20e5973",
+        "component_sets:ARMOR_HARDENER_2": "1237e9045ae617261d54268fc1d1c95176b1b46a1d50f12bef73249541e694f0"
+      }
+    },
+    {
+      "id": "opening-guns",
+      "subjectType": "weapon_meta",
+      "subjectIds": [
+        "corvette",
+        "SMALL_RED_LASER",
+        "SMALL_MASS_DRIVER_1"
+      ],
+      "groups": [
+        "organic",
+        "megacorp",
+        "individual_machine",
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L3",
+      "tracks": {
+        "rush": {
+          "rating": "A",
+          "comment": "早期混编"
+        },
+        "mp30": {
+          "rating": "B",
+          "comment": "仅作过渡"
+        },
+        "crisis25x": {
+          "rating": "D",
+          "comment": "非终局方案"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "易在船设复现"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "常规护卫舰先试一动能两激光，视目标再改。",
+      "rationale": "社区建议用动能压盾、激光对甲，面对无盾野怪可改全激光。另一回复更偏好防空炮搭激光，需另换带点防的舰段。",
+      "conditions": [
+        "普通三小槽护卫，首战对象已侦察，按实战战报验证"
+      ],
+      "counterExamples": [
+        "目标无盾、射程被压制或大量导弹来袭时不照搬三小槽方案。"
+      ],
+      "sources": [
+        {
+          "type": "community",
+          "label": "Reddit r/Stellaris · u/Arthesia 与 u/TheMelnTeam",
+          "ref": "https://www.reddit.com/r/Stellaris/comments/1y9ymkx/whats_the_meta_ship_design_for_each_stage_of_the/",
+          "note": "2026-12-01 配船讨论的首列建议与异议，未声明补丁号或统一测试条件。"
+        },
+        {
+          "type": "source",
+          "label": "护卫舰",
+          "ref": "common/ship_sizes/00_ship_sizes.txt",
+          "note": "corvette"
+        },
+        {
+          "type": "source",
+          "label": "小型红激光",
+          "ref": "common/component_templates/00_weapons_energy.txt",
+          "note": "SMALL_RED_LASER"
+        },
+        {
+          "type": "source",
+          "label": "小型物质加速炮",
+          "ref": "common/component_templates/00_weapons_projectile.txt",
+          "note": "SMALL_MASS_DRIVER_1"
+        },
+        {
+          "type": "source",
+          "label": "高射炮",
+          "ref": "common/component_templates/00_weapons_pointdefence.txt",
+          "note": "FLAK_BATTERY_1"
+        }
+      ],
+      "watchedFingerprints": {
+        "ships:corvette": "904537ac9187ce9fcb46301bce8722af0aee6814280fb0b8d54c5fb1da927abd",
+        "ships:SMALL_RED_LASER": "4a5f974cc7fbdd227da976c555bf14a4c258361f03ebf374b6235e8fa41e43d3",
+        "ships:SMALL_MASS_DRIVER_1": "f18dcf5bd902bb5ccd10e85e4109f550664c5c5bc0cddb3fb50bcf88c509c9e5",
+        "ships:FLAK_BATTERY_1": "de032b6f8e6a32463aad0ceedf9ca537f428cee0fb1fa320dcf88437d5f655a6"
+      }
+    },
+    {
+      "id": "missile-kite",
+      "subjectType": "weapon_meta",
+      "subjectIds": [
+        "SWARMER_MISSILE_2",
+        "cruiser"
+      ],
+      "groups": [
+        "organic",
+        "megacorp",
+        "individual_machine",
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "B",
+          "comment": "要等巡洋"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "追求射程"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "留意点防"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "先拉开距离"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "旋风导弹巡洋舰用炮击行为维持距离。",
+      "rationale": "中槽射程 120，穿盾 1。炮击行为按最大射程选择理想距离并尝试保持，速度和接战起点决定可持续多久。",
+      "conditions": [
+        "常规巡洋中槽，使用炮击电脑，有退让空间"
+      ],
+      "counterExamples": [
+        "跳点贴脸、高速追击和密集点防都会缩短有效输出窗口。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "炮击行为",
+          "ref": "common/ship_behaviors/01_standard_ship_behaviors.txt",
+          "note": "核对 artillery 的攻击间距和移动模式。"
+        },
+        {
+          "type": "source",
+          "label": "旋风导弹",
+          "ref": "common/component_templates/00_weapons_missiles.txt",
+          "note": "SWARMER_MISSILE_2"
+        },
+        {
+          "type": "source",
+          "label": "巡洋舰",
+          "ref": "common/ship_sizes/00_ship_sizes.txt",
+          "note": "cruiser"
+        },
+        {
+          "type": "source",
+          "label": "巡洋舰",
+          "ref": "common/technology/00_eng_tech.txt",
+          "note": "tech_cruisers"
+        }
+      ],
+      "watchedFingerprints": {
+        "ships:SWARMER_MISSILE_2": "7eb2f50c9804b3e69445688ef0294ef64cfcbec6b636db9daef957defa60a62c",
+        "ships:cruiser": "5aa36468ad794638bf7041b116d1b1c785302b4877bbd8856ab325b1bfbdabc5",
+        "gameplay_defines:ship_behaviors.artillery": "cd83947efc2fa37e9d1ac37d6d28e27a192bf4b82d813a25bd97f52faa2435d7",
+        "technologies:tech_cruisers": "c4cdff46dd8822ff5b408e6c01d6838d9004a84cb0d6bddf59e7c2169061375a"
+      }
+    },
+    {
+      "id": "torpedo-size",
+      "subjectType": "weapon_meta",
+      "subjectIds": [
+        "TORPEDO_3"
+      ],
+      "groups": [
+        "organic",
+        "megacorp",
+        "individual_machine",
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "A",
+          "comment": "打定点目标"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "反大舰"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "伏击高体型"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "看命中率"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "毁灭者鱼雷优先瞄准大目标，别按同一伤害估所有舰型。",
+      "rationale": "体型伤害系数 0.2，射程 30，追踪 0.1。护卫舰与战列舰体型系数分别为 5 和 40，比较时还须扣除接近损失和拦截。",
+      "conditions": [
+        "鱼雷槽可用，敌主力体型大，能接近"
+      ],
+      "counterExamples": [
+        "小型高闪舰、远程风筝或密集点防会降低有效命中。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "毁灭者鱼雷",
+          "ref": "common/component_templates/00_weapons_missiles.txt",
+          "note": "TORPEDO_3"
+        },
+        {
+          "type": "source",
+          "label": "护卫舰",
+          "ref": "common/ship_sizes/00_ship_sizes.txt",
+          "note": "corvette、battleship"
+        }
+      ],
+      "watchedFingerprints": {
+        "ships:TORPEDO_3": "cb1a34e4dc98482ca832cd547987e66fc76f0529452a84149acba288b996b7f5",
+        "ships:corvette": "904537ac9187ce9fcb46301bce8722af0aee6814280fb0b8d54c5fb1da927abd",
+        "ships:battleship": "71aab8eeb788dbd8ac87d3aea80f79285d6f9dcb994e0db5c42be01e302bd73d"
+      }
+    },
+    {
+      "id": "alpha-exit",
+      "subjectType": "mechanic",
+      "subjectIds": [
+        "ENERGY_LANCE_2",
+        "combat.SHIP_DISENGAGE_HEALTH_THRESHOLD"
+      ],
+      "groups": [
+        "organic",
+        "megacorp",
+        "individual_machine",
+        "machine_intelligence"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "C",
+          "comment": "科技太晚"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "集中首轮"
+        },
+        "crisis25x": {
+          "rating": "S",
+          "comment": "减少残血回撤"
+        },
+        "beginner": {
+          "rating": "B",
+          "comment": "先看实际击沉"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "高单发齐射争取跨过残血区，单舰脱离与全队紧急跃迁分开看。",
+      "rationale": "脱离船体阈值 0.5，脱离几率上限常量 0.5，紧急跃迁基础等待 14 天。长枪单发区间 780 至 1950，若实伤超过剩余耐久就没有残血阶段。",
+      "conditions": [
+        "首轮能命中且足以致命，未假定具体脱离检定公式"
+      ],
+      "counterExamples": [
+        "过度集火、低命中或防御吸收会浪费峰值，不保证每次击沉。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "快子光矛",
+          "ref": "common/component_templates/00_weapons_extra_large.txt",
+          "note": "ENERGY_LANCE_2"
+        },
+        {
+          "type": "source",
+          "label": "combat",
+          "ref": "common/defines/00_defines.txt",
+          "note": "combat.SHIP_DISENGAGE_HEALTH_THRESHOLD、combat.SHIP_DISENGAGE_MAX_CHANCE、combat.COMBAT_BASE_DAYS_UNTIL_EMERGENCY_FTL"
+        }
+      ],
+      "watchedFingerprints": {
+        "ships:ENERGY_LANCE_2": "5b7fdd2dc3d503e0ec2e83038937ca825b86f9277723d90ba35fd52c1d1c0757",
+        "gameplay_defines:combat.SHIP_DISENGAGE_HEALTH_THRESHOLD": "d2cbad71ff333de67d07ec676e352ab7f38248eb69c942950157220607c55e84",
+        "gameplay_defines:combat.SHIP_DISENGAGE_MAX_CHANCE": "d2cbad71ff333de67d07ec676e352ab7f38248eb69c942950157220607c55e84",
+        "gameplay_defines:combat.COMBAT_BASE_DAYS_UNTIL_EMERGENCY_FTL": "8527a891e224136950ff32ca212b45bc93f69fbb801c3b1ebedac52775f99e61"
+      }
+    },
+    {
+      "id": "market-cost",
+      "subjectType": "economy_rule",
+      "subjectIds": [
+        "market.MARKET_RESOURCE",
+        "market.MARKET_TRADE_FEE_BASE",
+        "market.alloys",
+        "market.food"
+      ],
+      "groups": [
+        "organic",
+        "megacorp",
+        "individual_machine",
+        "machine_intelligence",
+        "hive_mind"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "A",
+          "comment": "短单买缺口"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "战前预购"
+        },
+        "crisis25x": {
+          "rating": "B",
+          "comment": "别长期依赖"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "留贸易库存"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "国内市场用贸易库存结算，按实际报价设置上限。",
+      "rationale": "基础费率 30%，无波动和费率修正时合金基价 4、食物基价 1，对应买价 5.2 和 1.3。用缺口乘买价即可估算最低预算。",
+      "conditions": [
+        "资源可交易，市场开放，按未变动的基准价试算"
+      ],
+      "counterExamples": [
+        "连续下单会改变价格，数据未给固定无涨价月购线，不能把试算当成交保证。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "market",
+          "ref": "common/defines/00_defines.txt",
+          "note": "market.MARKET_RESOURCE、market.MARKET_TRADE_FEE_BASE"
+        },
+        {
+          "type": "source",
+          "label": "market",
+          "ref": "common/strategic_resources/00_strategic_resources.txt",
+          "note": "market.alloys、market.food"
+        }
+      ],
+      "watchedFingerprints": {
+        "gameplay_defines:market.MARKET_RESOURCE": "c0a381ae04cf7dff5eb854233a88f532ea9eec3bc572bf4a059ed81ff1796e41",
+        "gameplay_defines:market.MARKET_TRADE_FEE_BASE": "221764976efe04132774d96b0253cc31434c5261737469324f222621baf34b20",
+        "gameplay_defines:market.alloys": "5aa24a11674183af1ea28b1ff223cd7cf91698e2a10a4201fb53189eeec2a8a6",
+        "gameplay_defines:market.food": "8182299a60e0f8b873ffe4cf0e9725e3d4cecea5227d7cdaf2565dc7f75d80e4"
+      }
+    },
+    {
+      "id": "deficit-food",
+      "subjectType": "economy_rule",
+      "subjectIds": [
+        "shortages.situation_food_deficit"
+      ],
+      "groups": [
+        "organic",
+        "hive_mind",
+        "megacorp"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "S",
+          "comment": "防战前崩盘"
+        },
+        "mp30": {
+          "rating": "A",
+          "comment": "保住工业"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "维持生物舰"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "先停耗粮"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "食物短缺局势能同时拖累民生、工业与生物舰。",
+      "rationale": "首阶段按条件给生物人口增长负修正。催化帝国匹配的铸造岗位额外劳动力 −33%，使用生物舰时武器伤害和舰速各 −20%。",
+      "conditions": [
+        "已进入局势首阶段，分别满足人口、催化或生物舰条件"
+      ],
+      "counterExamples": [
+        "仅月净负数但尚有库存，不应提前扣全套惩罚。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "shortages",
+          "ref": "common/situations/02_deficit_situations.txt",
+          "note": "shortages.situation_food_deficit"
+        },
+        {
+          "type": "source",
+          "label": "催化加工",
+          "ref": "common/governments/civics/00_civics.txt",
+          "note": "civic_catalytic_processing"
+        },
+        {
+          "type": "source",
+          "label": "有机再加工",
+          "ref": "common/governments/civics/02_gestalt_civics.txt",
+          "note": "civic_hive_catalytic_processing"
+        }
+      ],
+      "watchedFingerprints": {
+        "gameplay_defines:shortages.situation_food_deficit": "46d66d326a994e483de728b922c13c59694b283748f9b798b9514f88761f119d",
+        "civics:civic_catalytic_processing": "22da851d088464d6d1947b2a0d569920d1d62fcac39e92d3f17cf9169676c029",
+        "civics:civic_hive_catalytic_processing": "645e8c3b9c9b6a2b7feeb710aadbfc3ca7040ae8f314cf0b4967335729e46d89"
+      }
+    },
+    {
+      "id": "deficit-energy",
+      "subjectType": "economy_rule",
+      "subjectIds": [
+        "shortages.situation_energy_deficit"
+      ],
+      "groups": [
+        "organic",
+        "megacorp",
+        "individual_machine",
+        "machine_intelligence",
+        "hive_mind"
+      ],
+      "evidenceTier": "L1",
+      "tracks": {
+        "rush": {
+          "rating": "A",
+          "comment": "先保舰速"
+        },
+        "mp30": {
+          "rating": "S",
+          "comment": "稳住研究"
+        },
+        "crisis25x": {
+          "rating": "A",
+          "comment": "保障组装"
+        },
+        "beginner": {
+          "rating": "A",
+          "comment": "提前看续航"
+        }
+      },
+      "version": "v4.6.2",
+      "claim": "能源短缺要在离港和扩组装前处理。",
+      "rationale": "首阶段有组装削减项，机械帝国的三类计算岗位额外劳动力各 −33%。非生物舰条件下武器伤害与舰速各 −20%。",
+      "conditions": [
+        "已进入短缺局势，按舰种和帝国类型分别判定"
+      ],
+      "counterExamples": [
+        "生物舰不能直接套用常规舰惩罚，电量恢复后查局势实际阶段。"
+      ],
+      "sources": [
+        {
+          "type": "source",
+          "label": "shortages",
+          "ref": "common/situations/02_deficit_situations.txt",
+          "note": "shortages.situation_energy_deficit"
+        },
+        {
+          "type": "source",
+          "label": "market",
+          "ref": "common/strategic_resources/00_strategic_resources.txt",
+          "note": "market.energy"
+        }
+      ],
+      "watchedFingerprints": {
+        "gameplay_defines:shortages.situation_energy_deficit": "9200550691bf1859e3277b781df1753eb5bf54bbfd340114d9ecb6009f2d187a",
+        "gameplay_defines:market.energy": "8182299a60e0f8b873ffe4cf0e9725e3d4cecea5227d7cdaf2565dc7f75d80e4"
+      }
+    }
+  ]
+}
